@@ -43,7 +43,19 @@ try {
   assert.equal(patches.assemble(stripped),local);
   assert.throws(()=>patches.assemble(local),/重复应用/);
   assert.throws(()=>patches.assemble(stripped+'\nfunction exportPosts() {'),/不唯一/);
-  assert.throws(()=>patches.strip(replace(local,'xvault_downloads_v1','xvault_downloads_modified')),/模块缺失/);
+  const modulesDir = path.join(parent,'modules');
+  const sources = fs.readdirSync(modulesDir).filter(f=>f.endsWith('.js')).sort();
+  const blocks = [...local.matchAll(/^\/\/ XVault:begin ([\w-]+) /gm)].map(m=>m[1]+'.js').sort();
+  assert.deepEqual(blocks,sources,'模块源文件和发布脚本的内嵌模块必须一一对应');
+  for (const file of sources) {
+    const body = read(path.join(modulesDir,file)).trimEnd();
+    assert(body && local.includes(body),file);
+    const modified = local.replace(body,()=>'// modified '+file+'\n'+body);
+    assert.throws(()=>patches.strip(modified),/模块缺失/,file);
+    assert.throws(()=>patches.strip(modified,true),/模块缺失/,file);
+    assert.throws(()=>patches.strip(replace(local,body,'')),/模块缺失/,file);
+  }
+  console.log('通过：逐个校验模块源文件、修改保护和缺失拦截',sources.length);
   assert.throws(()=>patches.strip(replace(local,'installExportMenu();','')),/定位失败/);
   console.log('通过：模块重建、拒绝重复注入、模块内容和挂接点检查');
   assert.throws(() => validate(local.replace('github.com/yudong820/XVault', 'example.com'), true), /命名空间/);

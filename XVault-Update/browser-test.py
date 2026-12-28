@@ -2,6 +2,7 @@
 from pathlib import Path
 import tempfile
 import os
+import json
 import struct
 import zipfile
 from playwright.sync_api import sync_playwright
@@ -210,13 +211,37 @@ def run(browser):
     page.select_option('#xv-tag-filter','tag:Travel Ideas')
     choice()
     until("s.lastFilteredCount===1 && !!document.querySelector('.xv-tag')")
-    ev("window.open=url=>window.openedUrl=url")
-    page.locator('[data-action=menu-toggle]').click()
-    page.locator('[data-action=xv-rollback]').click()
-    target=page.input_value('#xv-release')
+    # Exercise every option, including non-default versions. Intercept the
+    # install navigation in this isolated page without launching Tampermonkey.
+    build=ev("bx.XV_BUILD")
+    versions=json.loads(source.split("const XV_PRIOR_VERSIONS = ",1)[1].split(";",1)[0])
+    assert 1<=len(versions)<=5
+    base='https://raw.githubusercontent.com/yudong820/XVault/'
+    ev("""()=>{
+      window.savedOpen=window.open;
+      window.installRequests=[];
+      window.open=(url,target,flags)=>window.installRequests.push([url,target,flags]);
+    }""")
+    def rollback_menu():
+        page.locator('[data-action=menu-toggle]').click()
+        page.locator('[data-action=xv-rollback]').click()
+        assert page.locator('#xv-release option').all_text_contents()==versions
+        assert page.input_value('#xv-release')==versions[0]
+    rollback_menu()
     dialog_snap('rollback')
-    choice()
-    assert ev("window.openedUrl") == 'https://raw.githubusercontent.com/yudong820/XVault/rollback/v'+ev("bx.XV_BUILD")+'/v'+target+'.user.js'
+    choice('secondary')
+    assert ev("window.installRequests.length")==0
+    for version in versions:
+        rollback_menu()
+        page.select_option('#xv-release',version)
+        choice()
+        url=base+'rollback/v'+build+'/v'+version+'.user.js'
+        assert ev("window.installRequests.splice(0)")==[[url,'_blank','noopener,noreferrer']]
+    rollback_menu()
+    choice('tertiary')
+    assert ev("window.installRequests.splice(0)")==[[base+'stable/XVault.user.js','_blank','noopener,noreferrer']]
+    ev("()=>{window.open=window.savedOpen;delete window.savedOpen;delete window.installRequests}")
+    print('rollback menu: cancel, latest stable and all targets passed',versions,flush=True)
     print('tags, search, backup, rollback passed',flush=True)
     ev("bx.togglePanel(false);bx.setSettingsPartial({recordMode:'all'});for(let i=1000;i<1030;i++)add(i);scrollTo(0,460)")
     until("bx.readMarks().entries.some(m=>!m.manual && m.key===bx.readingKey())")
