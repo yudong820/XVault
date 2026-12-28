@@ -66,6 +66,39 @@ node XVault-Update/test.cjs
 python -X utf8 XVault-Update/browser-test.py
 ```
 
-## 致谢与许可
+## 🙏 参考项目与致谢
 
-基于流萤可爱捏的 [BetterX 原作](https://greasyfork.org/scripts/588748)，使用 [MIT 许可](LICENSE)。XVault 由 yudong820 维护，增加了虚拟滚动、紧凑列表、浏览判断和本地三方合并工具。
+XVault 基于 [流萤可爱捏（Iskongkongyo）](https://github.com/Iskongkongyo) 的 **[更好的 X（BetterX）](https://github.com/Iskongkongyo/BetterX)** 二次开发。感谢原作者开源并持续维护帖子记录、内容过滤、媒体下载、截图和通知管理等功能。XVault 的自动更新工具以 [Greasy Fork 上的 BetterX 发布版](https://greasyfork.org/zh-CN/scripts/588748) 为上游，合并新版时保留本项目的定制功能。
+
+### XVault 的设计参考
+
+感谢以下项目的作者和贡献者公开设计与实现。下表列出我们在开发时参考的具体做法，使用 XVault 无需额外安装这些项目。
+
+| 参考项目 | 作者或维护者 | 参考内容 |
+| --- | --- | --- |
+| [X (Twitter) 实用增强套件](https://github.com/CDOccc/x-enhancer) | [香香软软福瑞控（CDOccc）](https://greasyfork.org/zh-CN/scripts/610674) | 集中处理变化的帖子，减少重复扫描，以及多图拼接的交互设计 |
+| [Scrollmark](https://github.com/kmccleary3301/scrollmark) | [kmccleary3301](https://github.com/kmccleary3301) | 分批读取 IndexedDB、虚拟滚动、后台搜索和组合查询语法 |
+| [X History](https://github.com/LGCALIVE/x-history) | [LGCALIVE](https://github.com/LGCALIVE) | 紧凑摘要、单条展开和按日期分组 |
+| [X 浏览历史记录器](https://greasyfork.org/zh-CN/scripts/578583) | [qwq202](https://greasyfork.org/users/1469483-qwq202) | 将主动打开详情与时间线浏览分开记录 |
+| X Reading Position & Media Download（Greasy Fork 编号 517767，原页面已失效） | Copiis | 用帖子 ID 和相邻帖恢复阅读位置，支持手动标记 |
+| [KeepXClean](https://github.com/KeepXClean/keepxclean) | [KeepXClean](https://github.com/KeepXClean) | 在过滤位置展示命中原因，提供临时查看入口 |
+| [Twitter / X 关键词屏蔽工具](https://github.com/livingfree2023/x-keyword-blocker) | [livingfree2023](https://github.com/livingfree2023) | 临时暂停过滤，按帖子保留查看例外 |
+| [X Bookmark Manager](https://github.com/taoquo/x-master) | [taoquo](https://github.com/taoquo) | 给收藏添加标签，集中整理未分类内容 |
+| [Twitter/X Media Downloader](https://greasyfork.org/zh-CN/scripts/529453) | [人民的勤务员](https://greasyfork.org/users/1169082) | 保存下载历史和将记录导出为 Markdown 的思路 |
+| [patch-package](https://github.com/ds300/patch-package) | [ds300](https://github.com/ds300) | 将本地改动拆成可单独维护和校验的补丁 |
+| [Pull](https://github.com/wei/pull) | [wei](https://github.com/wei) | 自动跟踪上游更新，并在合并前检查变更 |
+
+### BetterX 原作的参考项目与贡献者
+
+以下来源由 [BetterX 原作者在致谢中列出](https://github.com/Iskongkongyo/BetterX#-致谢)。XVault 沿用了相关功能，在此一并致谢。
+
+- [X黄推机器人隐藏器](https://greasyfork.org/zh-CN/scripts/570683)（irena3302）与 [X (Twitter) 黄推清道夫](https://greasyfork.org/zh-CN/scripts/588348)（hibrook）— 文本归一化、账号白名单、风险评分与页面过滤。
+- [X/Twitter Clean-up & Wide Layout Display](https://greasyfork.org/zh-CN/scripts/545419)（hzbrrbmin）— 隐藏侧栏元素、调整时间线宽度。
+- [X/Twitter 媒体批量下载器](https://greasyfork.org/zh-CN/scripts/528890)（azuki_0306）与 [微博/X 图片批量下载器](https://github.com/gbandszxc/weibo-image-downloader)（gbandszxc）— 补取视频地址、长按选择媒体与缩略图勾选。
+- [X Post Screenshot](https://github.com/PYUDNG/x-post-screenshot)（PYUDNG）— 帖子菜单中的截图入口、页面渲染与资源处理。
+- [鱼皮的 X 助手](https://github.com/liyupi/yupi-x-helper)（liyupi）— 从页面已加载的数据中恢复帖子浏览量。
+- [LolipopJ](https://github.com/LolipopJ) 通过 [BetterX PR #3](https://github.com/Iskongkongyo/BetterX/pull/3) 贡献了作者链接功能及相关布局、缓存与测试。
+
+## 📄 许可证
+
+XVault 由 [yudong820](https://github.com/yudong820) 维护，沿用 [MIT 许可证](LICENSE)，保留 BetterX 原作者的版权声明。各参考项目的许可条款见对应项目页面。
