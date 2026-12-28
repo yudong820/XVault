@@ -5,7 +5,7 @@
 // @name:ja      XVault
 // @name:en      XVault
 // @namespace    https://github.com/yudong820/XVault
-// @version      4.5.0.7
+// @version      4.5.0.8
 // @description  XVault 是一款 X（原 Twitter）增强脚本，支持本地帖子记录、搜索、收藏与备注，并集成广告和黄推过滤、媒体下载、帖子截图下载、帖子通知管理及界面优化等功能。
 // @description:zh-CN XVault 是一款 X（原 Twitter）增强脚本，支持本地帖子记录、搜索、收藏与备注，并集成广告和黄推过滤、媒体下载、帖子截图下载、帖子通知管理及界面优化等功能。
 // @description:zh-TW XVault 是一款 X（原 Twitter）增強腳本，支援本機貼文記錄、搜尋、收藏與備註，並整合廣告與成人引流內容過濾、媒體下載、貼文截圖下載、貼文通知管理及介面最佳化等功能。

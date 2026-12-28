@@ -5,6 +5,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { update, compare, commit, validate, metaFile, JS, META, TXT, TOOL } = require('./update.cjs');
 const { inspect, needsRelease } = require('./ci.cjs');
+const patches = require('./patches.cjs');
 const { history: priorVersions, withHistory, makePackage } = require('./rollback.cjs');
 const parent = fs.realpathSync(__dirname);
 const here = path.dirname(parent);
@@ -32,11 +33,19 @@ try {
   const required = ['installVaultWindow();', 'function createVaultWorker(', 'id="BetterX-list-mode"',
     'id="BetterX-record-mode"', 'function updateDwell(', 'confirmPostNavigation();', 'manualRead: true',
     'installReadingMarks();', 'function setFilterPause(', 'function compileVaultQuery(',
-    'function writeFavoriteTags(', 'function openRollback('];
+    'function writeFavoriteTags(', 'function openRollback(', 'function logDownloads(',
+    'function composePhotos(', 'function markdownEntry('];
   for (const fragment of required) {
     assert.throws(() => validate(local.replaceAll(fragment, ''), true), /未找到本地修改/);
   }
   const base = read(baseFile);
+  const stripped = patches.strip(local);
+  assert.equal(patches.assemble(stripped),local);
+  assert.throws(()=>patches.assemble(local),/重复应用/);
+  assert.throws(()=>patches.assemble(stripped+'\nfunction exportPosts() {'),/不唯一/);
+  assert.throws(()=>patches.strip(replace(local,'xvault_downloads_v1','xvault_downloads_modified')),/模块缺失/);
+  assert.throws(()=>patches.strip(replace(local,'installExportMenu();','')),/定位失败/);
+  console.log('通过：模块重建、拒绝重复注入、模块内容和挂接点检查');
   assert.throws(() => validate(local.replace('github.com/yudong820/XVault', 'example.com'), true), /命名空间/);
   for (const key of ['updateURL', 'downloadURL']) {
     assert.throws(() => validate(local.replace('@' + key + ' https:', '@' + key + ' http:'), true), /自动更新/);
@@ -86,6 +95,7 @@ try {
       assert.throws(() => run(remote(incoming.replace('// ==/UserScript==', '// @' + field + '\n// ==/UserScript=='))), /人工复核/);
     }
     assert.throws(() => run(remote(incoming.replace('function boot()', 'function boot(;)'))));
+    assert.throws(() => run(remote(replace(incoming,'function exportPosts() {','function exportPosts(options) {'))),/定位失败/);
     assert.throws(() => run({fetchSource: ext => ext === 'meta' ? incoming : base}), /版本不同/);
     assert.throws(() => run({fetchSource: () => { throw Error('offline'); }}), /offline/);
     assert.equal(run({ ...remote(incoming), preview: true }), 'preview');

@@ -5,7 +5,7 @@
 // @name:ja      XVault
 // @name:en      XVault
 // @namespace    https://github.com/yudong820/XVault
-// @version      4.5.0.7
+// @version      4.5.0.8
 // @description  XVault 是一款 X（原 Twitter）增强脚本，支持本地帖子记录、搜索、收藏与备注，并集成广告和黄推过滤、媒体下载、帖子截图下载、帖子通知管理及界面优化等功能。
 // @description:zh-CN XVault 是一款 X（原 Twitter）增强脚本，支持本地帖子记录、搜索、收藏与备注，并集成广告和黄推过滤、媒体下载、帖子截图下载、帖子通知管理及界面优化等功能。
 // @description:zh-TW XVault 是一款 X（原 Twitter）增強腳本，支援本機貼文記錄、搜尋、收藏與備註，並整合廣告與成人引流內容過濾、媒體下載、貼文截圖下載、貼文通知管理及介面最佳化等功能。
@@ -2277,6 +2277,7 @@ function installVaultActions(panel) {
   rollback.dataset.action = 'xv-rollback';
   rollback.textContent = '↶  ' + xv('版本回退','版本回退','前のバージョン','Rollback');
   state.menuEl.prepend(rollback);
+  installExportMenu();
   state.searchEl.maxLength = 500;
   state.searchEl.placeholder = 'from:alice  since:2026-01-01  has:video';
 }
@@ -2288,6 +2289,7 @@ function xvDialog(title, bodyHtml, primaryText, onPrimary, other = {}) {
   box.classList.add('xv-form');
   return box;
 }
+// XVault:begin library 32b8aea2eeab8bf2b8376c21c333b9c45b0a2af3afab188961f6f5cdff91f19b
 const tagPalette = ['#1975c6','#008677','#9b55bf','#ba4a60','#ae6514','#607488'];
 function normalizeFavoriteTags(tags) {
   const seen = new Set(), result = [];
@@ -2445,6 +2447,7 @@ function editFavoriteTags(id) {
     list.append(button);
   }
 }
+// XVault:end library
 function filterPosts(posts) {
   return orderPosts(filterCandidates(posts), (state.searchQuery || '').trim().toLowerCase(), state.settings.sortBy || 'smart');
 }
@@ -2470,6 +2473,7 @@ function filterCandidates(posts) {
   }
   return result;
 }
+// XVault:begin query ec24e337168211d641174c22e3a89b596c1a006abcf1e2d1021daeb5dc9f176c
 // Pure functions shared with the search worker. Quoted terms are literal, terms combine with AND.
 function compileVaultQuery(query) {
   const tokens = query.match(/(?:[^\s"]+|"[^"]*"?)+/gu) || [];
@@ -2507,6 +2511,7 @@ function compileVaultQuery(query) {
   });
   return post => rules.every(rule => rule(post));
 }
+// XVault:end query
 function orderPosts(result, q, sortBy) {
   if (q) result = result.filter(compileVaultQuery(q));
   result.sort((a, b) => {
@@ -5164,7 +5169,7 @@ function saveBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = filename;
-  document.body.appendChild(a); a.click(); a.remove();
+  (state.rootEl || document.body).appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 }
 const CRC_TABLE = (() => {
@@ -5290,6 +5295,132 @@ function isDownloadedPostRecorded(statusId) {
   if (!state.settings.trackDownloadedPosts) return false;
   return (state.settings.downloadedPostIds || []).includes(String(statusId || ''));
 }
+// XVault:begin downloads b3afe83e95898699f4c4b930b395a2c8420cbc1e6f7181446c2c448e5a59773f
+// Download history records handoff to the browser, never a transfer attempt.
+// Store compact per-asset identities, not signed media URLs or file contents.
+const downloadLedgerKey = 'xvault_downloads_v1';
+function downloadTypes() {
+  return {image:uiText('图片'), video:uiText('视频'), gif:'GIF', collage:xv('拼图','拼圖','コラージュ','Collage'),
+    screenshot:xv('截图','截圖','スクリーンショット','Screenshot'), legacy:xv('旧记录','舊記錄','旧記録','Legacy')};
+}
+function mediaIdentity(item) {
+  const source = item.mediaType === 'image' ? photoKey(item.url) : videoAssetKey(item.url);
+  const asset = source.replace(/^https?:\/\/[^/]+\//i,'').split(/[?#]/)[0].slice(-160);
+  return [item.mediaType,asset,item.ext].join('/');
+}
+function saveMediaResult(job,result,blob) {
+  saveBlob(blob,getDownloadItemFilename(job,result));
+  (job.xvSaved ||= []).push(result.index);
+}
+function logDownloadJob(job) {
+  if (!job.xvSaved?.length) return;
+  if (job.status !== 'done') recordDownloadedPost(job.statusId);
+  logDownloads(job.statusId,job.username,job.xvSaved.map(i=>{
+    const item = job.items[i];
+    return {key:mediaIdentity(item),type:item.mediaType,ext:item.ext,zip:!!job.xvPacked,
+      index:item.originalIndex || i+1,bytes:job.itemProgress[i].loaded};
+  }));
+}
+function logDownloads(statusId,username,records) {
+  const id = String(statusId || '');
+  if (!state.settings.trackDownloadedPosts || !/^\d{1,30}$/.test(id) || !records.length) return;
+  const author = String(username || '').replace(/^@/,'').slice(0,30);
+  const time = now();
+  return queueDbWrite(()=>dbWrite(SETTINGS_STORE,store=>{
+    const req = store.get(downloadLedgerKey);
+    req.onsuccess = () => {
+      const rows = req.result?.value || [];
+      const entries = new Map(rows.map(row=>[row.id+':'+row.key,row]));
+      for (const record of records) {
+        const k = id+':'+record.key;
+        const times = (entries.get(k)?.times || 0) + 1;
+        entries.delete(k);
+        entries.set(k,{...record,id,author,time,times});
+      }
+      store.put({key:downloadLedgerKey,value:[...entries.values()].slice(-MAX_DOWNLOADED_POST_IDS)});
+    };
+  }));
+}
+async function readDownloadLedger() {
+  await state.dbWriteQueue;
+  const rows = await dbGetSetting(downloadLedgerKey);
+  return Array.isArray(rows) ? rows : [];
+}
+async function knownMedia(id) {
+  if (!state.settings.trackDownloadedPosts) return new Set();
+  const rows = await readDownloadLedger().catch(()=>[]);
+  return new Set(rows.filter(row=>row.id===id).map(row=>row.key));
+}
+function installExportMenu() {
+  const add = (action,title)=>{
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'BetterX-menu-item';
+    el.dataset.action = action;
+    el.textContent = title;
+    state.menuEl.querySelector('[data-action="backup"]').before(el);
+  };
+  add('xv-markdown',xv('导出 Markdown','匯出 Markdown','Markdown 出力','Export Markdown'));
+  add('xv-history',xv('下载历史','下載記錄','ダウンロード履歴','Download history'));
+}
+function openDownloadHistory() {
+  const types = downloadTypes();
+  const box = xvDialog(xv('下载历史','下載記錄','ダウンロード履歴','Download history'),`
+    <div class="xv-pair"><input class="BetterX-input" id="xv-dl-query" placeholder="${xv('作者或帖子 ID','作者或貼文 ID','作者・投稿 ID','Author or post ID')}">
+    <select class="BetterX-select" id="xv-dl-type"><option value="">${uiText('全部')}</option>
+    ${Object.entries(types).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
+    <small>${xv('按媒体记录已交给浏览器的下载，无法确认是否写入磁盘。','記錄送交瀏覽器的下載，無法確認是否寫入磁碟。','ブラウザーへ渡した記録です。保存の成否は確認できません。','Shows browser handoffs, not confirmed disk writes.')}</small>
+    <strong id="xv-dl-summary" aria-live="polite">…</strong><div id="xv-dl-list"></div>
+    <button class="BetterX-btn" id="xv-dl-more" hidden>${xv('加载更多','載入更多','もっと見る','More')}</button>`,
+    uiText('关闭'),()=>{}, {secondaryText:xv('清空历史','清空記錄','履歴を消去','Clear history'),onSecondary:()=>{
+      if (!uiConfirm(xv('清空全部下载明细和已下载标记？不会删除文件。','清空下載記錄和標記？','履歴とダウンロード済みマークを消去しますか？','Clear all history and downloaded flags? Files are kept.'))) return;
+      queueDbWrite(()=>dbPutSetting(downloadLedgerKey,[]));
+      setSettingsPartial({downloadedPostIds:[]});
+      scheduleDownloadUiRefresh();
+    }});
+  const query = box.querySelector('#xv-dl-query'), type = box.querySelector('#xv-dl-type');
+  const summary = box.querySelector('#xv-dl-summary'), list = box.querySelector('#xv-dl-list');
+  const more = box.querySelector('#xv-dl-more');
+  readDownloadLedger().then(rows=>{
+    if (!box.isConnected) return;
+    const known = new Set(rows.filter(r=>!['screenshot','collage'].includes(r.type)).map(r=>r.id));
+    rows.reverse();
+    for (const id of [...state.settings.downloadedPostIds].reverse()) {
+      if (!known.has(id)) rows.push({id,type:'legacy',author:getPostById(id)?.username || ''});
+    }
+    let found = [], offset = 0;
+    function append() {
+      for (const row of found.slice(offset,offset+40)) {
+        const link = document.createElement('a');
+        link.href = 'https://x.com/i/web/status/' + encodeURIComponent(row.id);
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.className = 'xv-dl-row';
+        const title = document.createElement('span'), detail = document.createElement('small');
+        title.textContent = [types[row.type],row.index && '#'+row.index,row.ext?.toUpperCase(),row.zip && 'ZIP',
+          row.author && '@'+row.author.replace(/^@/,''),row.times>1 && '×'+row.times].filter(Boolean).join(' · ');
+        detail.textContent = [row.id,row.time && formatTime(row.time),row.bytes && formatDownloadBytes(row.bytes)].filter(Boolean).join(' · ');
+        link.append(title,detail);
+        list.append(link);
+      }
+      offset+=40;
+      more.hidden = offset>=found.length;
+    }
+    function filter() {
+      const q = query.value.trim().replace(/^@/,'').toLowerCase();
+      found=rows.filter(r=>(!type.value || r.type===type.value) && (!q || r.id.includes(q) || r.author.toLowerCase().includes(q)));
+      summary.textContent = xv('记录','記錄','件数','Records') + ' · ' + found.length;
+      offset=0;
+      list.replaceChildren();
+      append();
+    }
+    more.onclick = append;
+    query.oninput = filter;
+    type.onchange = filter;
+    filter();
+  }).catch(()=>{summary.textContent=xv('读取失败','讀取失敗','読込失敗','Could not load history');});
+}
+// XVault:end downloads
 function recordDownloadedPost(statusId) {
   const id = String(statusId || '');
   if (!state.settings.trackDownloadedPosts || !/^\d{1,30}$/.test(id)) return;
@@ -5580,7 +5711,7 @@ function scheduleDownloadJobCleanup(job, delay) {
 function saveIndividualDownload(job, result) {
   if (!result || !result.blob) return;
   job.updatedAt = now();
-  saveBlob(result.blob, getDownloadItemFilename(job, result));
+  saveMediaResult(job,result,result.blob);
   result.blob = null;
   result.saved = true;
   job.savedCount++;
@@ -5599,7 +5730,7 @@ async function runDownloadJob(job) {
   const acceptResult = (result) => {
     if (job.items.length === 1) {
       job.status = 'saving';
-      saveBlob(result.blob, getDownloadItemFilename(job, result));
+      saveMediaResult(job,result,result.blob);
       result.blob = null;
       result.saved = true;
       job.savedCount++;
@@ -5730,6 +5861,8 @@ async function runDownloadJob(job) {
       if (job.cancelRequested) throw makeDownloadCancelledError();
       job.status = 'saving';
       saveBlob(content, getDownloadZipFilename(job));
+      job.xvPacked = true;
+      job.xvSaved = files.map(file=>file.resultIndex);
       job.savedCount = files.length;
       files.length = 0;
     } catch (error) {
@@ -5746,7 +5879,7 @@ async function runDownloadJob(job) {
         const prepared = files.find((file) => file.resultIndex === result.index);
         const fallbackBlob = result.blob || (prepared ? new Blob([prepared.data]) : null);
         if (fallbackBlob) {
-          saveBlob(fallbackBlob, getDownloadItemFilename(job, result));
+          saveMediaResult(job,result,fallbackBlob);
           fallbackSaved++;
         }
         result.blob = null;
@@ -5797,7 +5930,7 @@ function startDownloadJob(items, author, statusId, postText, postDate) {
     job.updatedAt = now();
     scheduleDownloadJobCleanup(job, job.status === 'cancelled' ? 5000 : 30000);
     scheduleDownloadUiRefresh();
-  });
+  }).finally(()=>logDownloadJob(job));
   return job;
 }
 function retryDownloadJob(jobId) {
@@ -5869,7 +6002,7 @@ async function handleDownloadClick(article, author, statusId, options) {
   if (pendingDownloadStarts.has(id)) { showToast('正在获取视频地址…'); return; }
   const existing = downloadJobs.get(id);
   if (isActiveDownloadJob(existing)) { toggleDownloadPopover(true); return; }
-  if (isDownloadedPostRecorded(statusId)
+  if (!selectMedia && isDownloadedPostRecorded(statusId)
     && !uiConfirm('该帖子内媒体文件曾下载过，是否继续下载？')) return;
   if (selectMedia) pendingDownloadSelections.add(id);
   try {
@@ -5916,7 +6049,9 @@ async function handleDownloadClick(article, author, statusId, options) {
     }
     if (selectMedia) {
       scheduleDownloadUiRefresh();
-      items = await showDownloadMediaPicker(items, article);
+      const known = await knownMedia(id);
+      if (!downloadSourcesStillMatch(sources) || !state.settings.mediaDownload) return;
+      items = await showDownloadMediaPicker(items.map((item,i)=>({...item,originalIndex:i+1})),article,id,author?.username,known);
       if (!items?.length || state.settings.mediaDownload === false) return;
     }
     const activeAfterLookup = downloadJobs.get(id);
@@ -6121,10 +6256,185 @@ function getDownloadMediaThumbnails(article, items) {
     return url.href;
   });
 }
+// XVault:begin collage 93c0ebd0fc25f92dd7651b53b104eb13f31909b512b677bb9b057a487b250f02
+// Decode sequentially and close full-size bitmaps before requesting the next image.
+async function collageSource(item, signal, budget) {
+  const url = safeHttpsUrl(item.url,['pbs.twimg.com']);
+  if (!url || item.mediaType !== 'image') throw Error('Invalid photo');
+  const blob = await fetchBlobWithRetry(url,{signal});
+  signal.throwIfAborted();
+  if (!blob.size || blob.size > 24*1024*1024) throw Error('Photo size limit');
+  const type = screenshotImageType(new Uint8Array(await blob.slice(0,32).arrayBuffer()),blob.type);
+  if (!['image/jpeg','image/png','image/webp','image/avif'].includes(type)) throw Error('Unexpected photo format');
+  const source = await createImageBitmap(blob);
+  try {
+    signal.throwIfAborted();
+    const {width:w,height:h} = source;
+    const scale = Math.min(1,3072/Math.max(w,h),Math.sqrt(budget/(w*h)));
+    const tile = document.createElement('canvas');
+    tile.width=Math.max(1,Math.round(w*scale));
+    tile.height=Math.max(1,Math.round(h*scale));
+    tile.getContext('2d').drawImage(source,0,0,tile.width,tile.height);
+    return tile;
+  } finally { source.close(); }
+}
+function composePhotos(photos,layout,gap,pixels) {
+  const grid = layout==='grid', vertical = layout==='vertical';
+  const cols = Math.ceil(Math.sqrt(photos.length));
+  const maxW = Math.max(...photos.map(p=>p.width)), maxH = Math.max(...photos.map(p=>p.height));
+  const cell = Math.max(maxW,maxH);
+  let width=0, height=0;
+  const boxes = photos.map((photo,i)=>{
+    const ratio = grid ? cell/Math.max(photo.width,photo.height) : vertical ? maxW/photo.width : maxH/photo.height;
+    const w = photo.width*ratio, h = photo.height*ratio;
+    const x = grid ? (i%cols)*(cell+gap)+(cell-w)/2 : vertical ? 0 : width;
+    const y = grid ? Math.floor(i/cols)*(cell+gap)+(cell-h)/2 : vertical ? height : 0;
+    if (vertical) height+=h+gap;
+    else width+=w+gap;
+    return {photo,x,y,w,h};
+  });
+  if (grid) {
+    width=cols*(cell+gap)-gap;
+    height=Math.ceil(photos.length/cols)*(cell+gap)-gap;
+  } else if (vertical) { width=maxW; height-=gap; }
+  else { height=maxH; width-=gap; }
+  const scale = Math.min(1,8192/Math.max(width,height),Math.sqrt(pixels/(width*height)));
+  const out = document.createElement('canvas');
+  out.width=Math.max(1,Math.floor(width*scale));
+  out.height=Math.max(1,Math.floor(height*scale));
+  const ctx=out.getContext('2d',{alpha:false});
+  ctx.fillStyle='#fff';
+  ctx.fillRect(0,0,out.width,out.height);
+  ctx.imageSmoothingQuality='high';
+  for(const {photo,x,y,w,h} of boxes) {
+    const left=Math.round(x*scale), top=Math.round(y*scale);
+    ctx.drawImage(photo,left,top,Math.round((x+w)*scale)-left,Math.round((y+h)*scale)-top);
+  }
+  return out;
+}
+function enhanceMediaPicker({overlay,items,inputs,update,finish,id,author,known}) {
+  const grid=overlay.querySelector('.BetterX-media-picker-grid');
+  const onlyNew=document.createElement('button');
+  onlyNew.className='BetterX-btn';
+  onlyNew.type='button';
+  onlyNew.dataset.xvNew='';
+  onlyNew.textContent=xv('仅选未下载','只選未下載','未取得のみ','Unsaved only');
+  const downloaded=items.map(item=>known.has(mediaIdentity(item)));
+  if(downloaded.some(Boolean)) {
+    overlay.querySelector('[data-media-toggle]').before(onlyNew);
+    onlyNew.onclick=()=>{inputs.forEach((input,i)=>{input.checked=!downloaded[i];});update();};
+    inputs.forEach((input,i)=>{
+      if(!downloaded[i]) return;
+      const caption=input.parentElement.querySelector('.BetterX-media-picker-caption');
+      caption.textContent+=' ✓';
+      caption.title=xv('已下载','已下載','取得済み','Downloaded');
+    });
+  }
+  if(items.filter(item=>item.mediaType==='image').length<2) return {update(){},close(){}};
+  const options=document.createElement('div');
+  options.className='xv-stitch';
+  options.innerHTML=`<select class="BetterX-select" aria-label="Layout" id="xv-layout">
+    <option value="vertical">${xv('纵向','縱向','縦','Vertical')}</option>
+    <option value="horizontal">${xv('横向','橫向','横','Horizontal')}</option>
+    <option value="grid">${xv('网格','網格','グリッド','Grid')}</option></select>
+    <select class="BetterX-select" aria-label="Format" id="xv-format"><option>PNG</option><option>JPEG</option></select>
+    <label><input type="checkbox" id="xv-gap">${xv('留白','留白','余白','Gap')}</label>
+    <button type="button" class="BetterX-btn" id="xv-preview"></button>`;
+  const preview=document.createElement('div'), info=document.createElement('small');
+  preview.className='xv-photo-preview';
+  info.setAttribute('role','status');
+  grid.after(options,preview,info);
+  const btn=options.querySelector('button'), layout=options.querySelector('#xv-layout');
+  const format=options.querySelector('#xv-format'), gap=options.querySelector('#xv-gap');
+  const confirm=overlay.querySelector('[data-media-confirm]');
+  const selected=()=>items.filter((item,i)=>inputs[i].checked && item.mediaType==='image');
+  const toolbar=overlay.querySelector('.BetterX-media-picker-toolbar');
+  let output=null, controller=null;
+  const cleanup=()=>{
+    controller?.abort();
+    controller=null;
+    if(output) output.width=output.height=0;
+    output=null;
+    preview.replaceChildren();
+  };
+  const sync=()=>{
+    const count=selected().length;
+    btn.disabled=count<2 || count>9;
+    btn.textContent=xv('拼图预览','拼圖預覽','プレビュー','Preview')+' ('+count+')';
+    info.textContent=btn.disabled ? xv('请选择 2–9 张图片','請選 2–9 張圖片','画像を2–9枚選択','Select 2–9 photos') : '';
+  };
+  const reset=()=>{
+    cleanup();
+    toolbar.style.display=grid.style.display='';
+    for (const el of [layout,gap,format]) el.disabled=false;
+    confirm.textContent='';
+    confirm.onclick=null;
+    update();
+    btn.focus();
+  };
+  btn.onclick=async()=>{
+    if(controller) { reset(); return; }
+    const photos=selected();
+    if(photos.length<2 || photos.length>9) return;
+    controller=new AbortController();
+    const {signal}=controller;
+    const tiles=[];
+    const pixels=isMobileBadgeViewport()?6000000:12000000;
+    try {
+      toolbar.style.display=grid.style.display='none';
+      for(const el of [layout,gap,format]) el.disabled=true;
+      btn.textContent=xv('返回选择','返回選擇','戻る','Back');
+      confirm.disabled=true;
+      confirm.textContent=xv('保存拼图','儲存拼圖','保存','Save collage');
+      for (const item of photos) {
+        info.textContent=(tiles.length+1)+' / '+photos.length+' …';
+        tiles.push(await collageSource(item,signal,pixels/photos.length));
+        signal.throwIfAborted();
+      }
+      output=composePhotos(tiles,layout.value,gap.checked?12:0,pixels);
+      preview.append(output);
+      info.textContent=output.width+' × '+output.height+' px · '+format.value;
+      confirm.disabled=false;
+      confirm.onclick=()=>{
+        confirm.disabled=true;
+        const ext=format.value==='PNG'?'png':'jpg';
+        output.toBlob(blob=>{
+          if(signal.aborted) return;
+          if(!blob) {reset();info.textContent=xv('编码失败','編碼失敗','変換失敗','Encoding failed');return;}
+          saveBlob(blob,'XVault-'+id+'-'+layout.value+'.'+ext);
+          logDownloads(id,author,[{type:'collage',key:['collage',layout.value,gap.checked,ext,photos.map(mediaIdentity).join(',')].join('/'),ext,bytes:blob.size}]);
+          finish(null);
+        },ext==='png'?'image/png':'image/jpeg',0.94);
+      };
+    } catch (error) {
+      if(signal.aborted) return;
+      reset();
+      info.textContent=xv('拼图失败，请检查图片或减少数量后重试。','拼圖失敗，請減少圖片重試。','画像を減らして再試行してください。','Check photos or try fewer images.');
+    } finally { for (const tile of tiles) tile.width=tile.height=0; }
+  };
+  return {update:sync, close:cleanup, active:()=>!!controller};
+}
+function installMediaStyles() {
+  addStyle(`
+    .xv-dl-row {display:grid;gap:3px;text-decoration:none;padding:9px 4px;color:var(--xv-text);border-bottom:1px solid var(--xv-border);overflow-wrap:anywhere}
+    .xv-dl-row:hover {background:var(--xv-chip-bg)}
+    #BetterX-media-picker .BetterX-media-picker {box-sizing:border-box}
+    #BetterX-media-picker .BetterX-media-picker-toolbar {flex-wrap:wrap;gap:6px}
+    .xv-stitch {display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:10px 0}
+    .xv-stitch label {display:flex;gap:3px;align-items:center}
+    .xv-stitch .BetterX-select {width:auto;min-width:0;padding:5px}
+    .xv-stitch button {margin-left:auto}
+    .xv-photo-preview {min-height:0;display:grid;place-items:center}
+    .xv-photo-preview canvas {max-width:100%;max-height:36dvh;object-fit:contain}
+    .xv-photo-preview+small {color:var(--xv-muted);margin-top:4px}
+    #BetterX-menu {max-height:65dvh;overflow:auto}
+  `);
+}
+// XVault:end collage
 function closeDownloadMediaPicker() {
   if (downloadMediaPicker) downloadMediaPicker.cancel();
 }
-function showDownloadMediaPicker(items, article) {
+function showDownloadMediaPicker(items, article, id, author, known = new Set()) {
   closeDownloadMediaPicker();
   if (!state.rootEl || !items.length) return Promise.resolve(null);
   return new Promise((resolve) => {
@@ -6189,10 +6499,12 @@ function showDownloadMediaPicker(items, article) {
       count.textContent = `${uiText('已选')} ${selected} / ${items.length}`;
       confirm.textContent = `${uiText('下载所选')} (${selected})`;
       confirm.disabled = selected === 0;
+      tools.update();
     };
     let settled = false;
     const finish = (selection) => {
       if (settled) return;
+      tools.close();
       settled = true;
       document.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('pagehide', cancel);
@@ -6207,7 +6519,7 @@ function showDownloadMediaPicker(items, article) {
       if (event.key === 'Escape') {
         event.preventDefault(); event.stopImmediatePropagation(); cancel();
       } else if (event.key === 'Tab') {
-        const focusable = [...overlay.querySelectorAll('input, button:not(:disabled)')];
+        const focusable = [...overlay.querySelectorAll('input:not(:disabled), select:not(:disabled), button:not(:disabled)')];
         const first = focusable[0], last = focusable[focusable.length - 1];
         if (event.shiftKey && (document.activeElement === first || !overlay.contains(document.activeElement))) {
           event.preventDefault(); last.focus();
@@ -6217,12 +6529,14 @@ function showDownloadMediaPicker(items, article) {
       }
     };
     grid.addEventListener('change', update);
+    const tools = enhanceMediaPicker({overlay,items,inputs,update,finish,id,author,known});
     toggle.addEventListener('click', () => {
       inputs.forEach((input) => { input.checked = !input.checked; });
       update();
     });
     confirm.addEventListener('click', () => {
       const selected = items.filter((_item, index) => inputs[index].checked);
+      if (tools.active?.()) return;
       if (selected.length) finish(selected);
     });
     overlay.querySelector('[data-media-cancel]').addEventListener('click', cancel);
@@ -7596,7 +7910,7 @@ function screenshotBackground(article) {
 async function capturePostScreenshot(article, expectedId) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45000);
-  const report = { version: '4.5.0.7', startedAt: new Date().toISOString(), browser: navigator.userAgent,
+  const report = { version: '4.5.0.8', startedAt: new Date().toISOString(), browser: navigator.userAgent,
     resources: [], videoPosters: 0, ok: false };
   lastScreenshotReport = report;
   const context = { signal: controller.signal, report, assets: new Map(), jobs: [], references: new Set(), definitions: new Set(), nodes: 0, bytes: 0, encodedBytes: 0 };
@@ -7672,6 +7986,7 @@ async function runPostScreenshot(article, statusId) {
   try {
     const result = await capturePostScreenshot(article, statusId);
     saveBlob(result.blob, result.filename);
+    logDownloads(statusId,extractAuthor(article)?.username,[{key:'screenshot',type:'screenshot',ext:result.filename.split('.').pop(),bytes:result.blob.size}]);
     showToast('帖子截图已保存');
     return result;
   } catch (error) {
@@ -8123,8 +8438,8 @@ function showToast(msg, duration) {
   const timeoutMs = duration === undefined ? 2600 : Math.max(0, Number(duration) || 0);
   if (timeoutMs > 0) xvToastTimer = setTimeout(() => t.classList.remove('show'), timeoutMs);
 }
-const XV_BUILD = '4.5.0.7';
-const XV_PRIOR_VERSIONS = ["4.5.0.6"];
+const XV_BUILD = '4.5.0.8';
+const XV_PRIOR_VERSIONS = ["4.5.0.7","4.5.0.6"];
 function openRollback() {
   const root = 'https://raw.githubusercontent.com/yudong820/XVault/';
   const open = path => window.open(root + path, '_blank', 'noopener,noreferrer');
@@ -8369,7 +8684,7 @@ function switchFirefoxCompatibilityFromMenu(enabled) {
 function buildFirefoxCompatibilityDiagnostic() {
   const diagnostic = {
     generatedAt: new Date().toISOString(),
-    scriptVersion: (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '4.5.0.7',
+    scriptVersion: (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '4.5.0.8',
     userscriptManager: USERSCRIPT_MANAGER || 'unknown',
     userAgent: navigator.userAgent || '',
     page: `${location.origin || ''}${location.pathname || ''}`,
@@ -9693,6 +10008,7 @@ function stabilizeAdultSpamScroll(candidates) {
     restoreAdultSpamScrollAnchor(candidates);
   });
 }
+// XVault:begin filtering 1fe14528134fdc5f0e6f60505932c069eb44b418608facfa54a4cdef1bbbd844
 // Only undo local content filtering. Never modify ads or server responses.
 const revealedPostIds = new Set(), filterNotices = new WeakMap();
 let pauseEnds = 0, filterResumeTimer = 0;
@@ -9774,6 +10090,7 @@ function openFilterControls() {
   box.querySelector('#xv-notices').onchange = e=>setSettingsPartial({filterNotices:e.target.checked});
   box.parentNode.querySelector('[data-dialog-choice="primary"]').disabled = !adultSpamFilteringEnabled() && !paused;
 }
+// XVault:end filtering
 function setAdultSpamHidden(article, decision) {
   const target = article;
   if (!target || !target.classList) return { hidden: false, changed: false };
@@ -10749,6 +11066,75 @@ function download(filename, text) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
+// XVault:begin markdown 11a0fc63ecfd8495aff663ad6e80acf35709f5d0ba9af6cffa1ab90873e85373
+// Export the same ordered snapshot as the panel, including virtualized rows.
+function markdownText(value) {
+  return String(value || '').replace(/\r\n?/g,'\n').replace(/\p{Cc}/gu,c=>c==='\n' || c==='\t'?c:'')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/[\\`*_{}[\]()#!|~]/g,'\\$&')
+    .replace(/^([ \t]*)([-+])/gm,'$1\\$2').replace(/^([ \t]*\d+)\./gm,'$1\\.');
+}
+function markdownEntry(post,options) {
+  const author = [post.displayName,post.username].filter(Boolean).join(' · ').replace(/\s+/g,' ');
+  const title = markdownText(author) || 'X';
+  const entry = ['## '+title,'','[X ↗](https://x.com/i/web/status/'+encodeURIComponent(post.id)+') · '+formatTime(post.lastCapturedAt)];
+  const tags = [];
+  if (post.pinned) tags.push(uiText('置顶'));
+  if (post.favorite) tags.push(uiText('已收藏'));
+  if (post.favorite && options.tags) for (const t of post.favoriteTags || []) tags.push('#'+markdownText(t.name));
+  if (tags.length) entry.push('',tags.join(' · '));
+  if (post.text) entry.push('',markdownText(post.text).split('\n').map(s=>'> '+s).join('  \n'));
+  if (options.note && post.note) entry.push('','**'+uiText('备注')+'**','',markdownText(post.note).split('\n').map(s=>'> '+s).join('  \n'));
+  if (options.media) {
+    const links=[];
+    for (const raw of post.mediaThumbs || []) {
+      const url = safeHttpsUrl(raw,['pbs.twimg.com']);
+      if (!url || new URL(url).username || new URL(url).password) continue;
+      links.push('['+xv('预览','預覽','プレビュー','Preview')+' '+(links.length+1)+'](<'+url+'>)');
+    }
+    if (links.length) entry.push('',links.join(' · '));
+  }
+  return entry.join('\n')+'\n\n';
+}
+let markdownBusy = false;
+async function saveMarkdown(posts,options) {
+  if (!posts.length || markdownBusy) return;
+  markdownBusy = true;
+  try {
+    const date = new Date().toISOString().slice(0,10);
+    const parts=['# XVault · '+date+' · '+posts.length+'\n\n'];
+    for(let i=0;i<posts.length;i+=100) {
+      parts.push(new Blob(posts.slice(i,i+100).map(p=>markdownEntry(p,options))));
+      if(i+100<posts.length) await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    saveBlob(new Blob(parts,{type:'text/markdown;charset=utf-8'}),'XVault-'+date+'-'+posts.length+'.md');
+  } catch { showToast(xv('导出失败，请缩小筛选范围','匯出失敗','出力失敗','Export failed. Narrow the selection.')); }
+  finally { markdownBusy=false; }
+}
+function openMarkdown() {
+  if(markdownBusy) return showToast(xv('正在导出','正在匯出','出力中','Exporting'));
+  const posts=filterPosts(state.posts);
+  if(!posts.length) return showToast(uiText('当前筛选结果为空，没有可导出的内容。'));
+  const box=xvDialog(xv('导出 Markdown','匯出 Markdown','Markdown 出力','Export Markdown'),`
+    <strong>${xv('当前筛选','目前篩選','絞り込み結果','Current results')} · ${posts.length}</strong>
+    <label class="xv-check"><input id="xv-md-fav" type="checkbox">${xv('只导出其中的收藏','只匯出收藏','お気に入りのみ','Favorites only')}</label>
+    <label class="xv-check"><input id="xv-md-tags" type="checkbox" checked>${xv('收藏标签','收藏標籤','タグ','Favorite tags')}</label>
+    <label class="xv-check"><input id="xv-md-note" type="checkbox">${uiText('备注')}</label>
+    <label class="xv-check"><input id="xv-md-media" type="checkbox">${xv('媒体预览链接','媒體預覽連結','メディアリンク','Media preview links')}</label>
+    <small>${xv('按列表顺序导出作者、原帖链接、抓取时间和正文。完整备份请使用 JSON。','依清單順序匯出，備份請使用 JSON。','表示順で出力します。バックアップには JSON を使用してください。','Includes author, link, capture time and text in list order. Use JSON for backups.')}</small>`,
+    uiText('保存'),b=>saveMarkdown(selected(),{tags:b.querySelector('#xv-md-tags').checked,
+      note:b.querySelector('#xv-md-note').checked,media:b.querySelector('#xv-md-media').checked}));
+  const favorite=box.querySelector('#xv-md-fav');
+  const selected=()=>favorite.checked ? posts.filter(p=>p.favorite) : posts;
+  const submit=box.parentElement.querySelector('[data-dialog-choice="primary"]');
+  favorite.onchange=()=>{
+    const n=selected().length;
+    submit.disabled=!n;
+    submit.textContent=uiText('保存')+' .md ('+n+')';
+  };
+  favorite.onchange();
+}
+// XVault:end markdown
 function exportPosts() {
   const data = filterPosts(state.posts);
   if (!data.length) { uiAlert('当前筛选结果为空，没有可导出的内容。'); return; }
@@ -11377,6 +11763,8 @@ function dispatchSettingRemoveAction(action, actionEl) {
 }
 const PANEL_ACTION_HANDLERS = Object.freeze({ 'set-panel-view': ({ el }) => setPanelView(el.getAttribute('data-view')), 'sync-notification-users': () => syncNotificationSubscriptions(), 'search-notification-users': () => applyNotificationSearch(), 'toggle-notification-pin': ({ el }) => notificationActionMatchesAccount(el) && toggleNotificationSubscriptionPinned(el.getAttribute('data-username') || ''), 'toggle-notification-user': ({ el }) => notificationActionMatchesAccount(el) && updateNotificationSubscription( el.getAttribute('data-username') || '', el.getAttribute('data-enabled') === 'true' ), 'forget-notification-user': ({ el }) => notificationActionMatchesAccount(el) && removeRememberedNotificationSubscription(el.getAttribute('data-username') || ''), 'menu-toggle': () => { if (state.menuEl) state.menuEl.hidden = !state.menuEl.hidden; }, close: () => togglePanel(false), refresh: () => { scanArticles(document); refreshUI(); }, 'switch-language': () => showLanguageDialog(), export: () => exportPosts(), backup: () => backupAll(), import: () => state.importInputEl.click(), 'clear-non-fav': () => clearNonFavoritePosts(), 'set-filter': ({ el }) => setSettingsPartial({ filter: el.getAttribute('data-filter') }), 'toggle-skip': ({ el }) => { const key = el.getAttribute('data-skip'); const current = state.settings.skipSources || []; setSettingsPartial({ skipSources: current.includes(key) ? current.filter((item) => item !== key) : [...current, key] }); }, 'save-keywords': () => { if (!commitKeywordInput().rejected) showToast('✅ 已保存关键词'); }, 'save-exclude': () => { if (!commitExcludeKeywordInput().rejected) showToast('✅ 已保存排除词'); }, 'save-adultspam-keywords': () => { commitAdultSpamKeywordInput(); showToast('✓ 已保存自定义屏蔽词'); }, 'save-adultspam-whitelist': () => { commitAdultSpamWhitelistInput(); showToast('✓ 已保存账号白名单'); }, performance: displayPerformance, 'toggle-card': ({id}) => toggleVaultRow(id, false), 'toggle-day': ({id}) => toggleVaultRow(id, true), 'toggle-expand': ({ id }) => { if (state.expandedPosts.has(id)) state.expandedPosts.delete(id); else state.expandedPosts.add(id); refreshUI({ keepScroll: true }); }, 'save-note': ({ id }) => { const input = state.listEl.querySelector(`.BetterX-note-input[data-id="${id}"]`); updatePostNote(id, input ? input.value.trim() : ''); }, 'cancel-note': () => { state.noteDrafts.delete(state.editingNoteId); state.editingNoteId = null; refreshUI({ keepScroll: true }); }, open: ({ id }) => openRecordedPost(getPostById(id)), pin: ({ id }) => togglePin(id), fav: ({ id }) => toggleFavorite(id), delete: ({ id }) => deletePost(id), 'mark-all-read': () => { const unreadPosts = filterPosts(state.posts).filter(isPostUnread); if (!unreadPosts.length) { uiAlert('当前列表没有未读的帖子喂～'); return; } if (!uiConfirm('确定要把当前列表的 ' + unreadPosts.length + ' 条未读帖子全部标为已读吗？')) return; markPostsRead(unreadPosts.map((post) => post.id)); showToast('✅ 已将当前列表全部标为已读'); }, 'preview-image': ({ el }) => { const rawUrl = el.getAttribute('data-image-url') || ''; const postId = el.getAttribute('data-post-id') || ''; const post = postId ? getPostById(postId) : null; const imageUrls = post ? uniqueStrings((post.mediaThumbs || []).map(safeImportedAssetUrl).filter(Boolean)).slice(0, 4) : [rawUrl]; const imageIndex = parseInt(el.getAttribute('data-image-index') || '0', 10); showImagePreview(rawUrl, imageUrls, imageIndex); }, 'save-layout': () => { const timelineWidth = readIntegerSetting(state.timelineWidthEl, 'timelineWidth'); const leftbarWidth = readIntegerSetting(state.leftbarWidthEl, 'leftbarWidth'); setSettingsPartial({ layoutAutoWidth: false, timelineWidth, leftbarWidth }); showToast('✓ 已切换为手动宽度并应用'); }, 'edit-note': ({ id }) => { state.editingNoteId = id; refreshUI({ keepScroll: true }); setTimeout(() => { const input = state.listEl.querySelector(`.BetterX-note-input[data-id="${id}"]`); if (input) { input.focus(); input.selectionStart = input.value.length; } }, 20); }, copy: ({ el, id }) => { const post = getPostById(id); if (!post || !post.url) return; const manualCopy = () => window.prompt(uiText('复制链接：'), post.url); try { (navigator.clipboard && navigator.clipboard.writeText) ? navigator.clipboard.writeText(post.url).then(() => { el.textContent = uiText('已复制'); setTimeout(() => { el.textContent = uiText('复制链接'); }, 1200); }).catch(manualCopy) : manualCopy(); } catch (err) { manualCopy(); } }, });
 function dispatchPanelAction(action, actionEl, id) {
+  if (action === 'xv-history') { openDownloadHistory(); return true; }
+  if (action === 'xv-markdown') { openMarkdown(); return true; }
   if (action === 'xv-tag') { editFavoriteTags(id); return true; }
   if (action === 'xv-search') { openVaultQuery(); return true; }
   if (action === 'xv-batch') { editFavoriteTags(); return true; }
@@ -11887,6 +12275,7 @@ function addStyle(css) {
   (document.head || document.documentElement).appendChild(style);
 }
 function installStyles() {
+  installMediaStyles();
   const explainPostButton = 'button:is([aria-label*="Grok" i], [data-testid*="grok" i],'
     + ' [aria-label="解释这个帖子"], [aria-label="Explain this post" i])';
   const postActionBarWithGrok = 'article [role="group"]:has([data-testid="reply"], [data-engagement-action="reply"])'
@@ -12439,6 +12828,7 @@ function usesExpandedLayout() {
     || state.settings.layoutHideSidebar
   ));
 }
+// XVault:begin reading f0f95ebe56f4d8be078b2856ff28d26f070551a4bde323e1b1d080472289699f
 // Remember a few IDs and offsets, never post bodies. Restores only start on request.
 const readingStore = 'xvault_reading_marks_v1';
 let readingSaveTimer = 0, markRestoreTimer = 0, markDeadline = 0;
@@ -12562,6 +12952,7 @@ function installReadingMarks() {
   window.addEventListener('pagehide', () => { flush(); cancelMarkRestore(); });
   document.addEventListener('visibilitychange', () => {if (document.hidden) flush();});
 }
+// XVault:end reading
 function getTopVisibleStatusAnchor() {
   const { primary } = getLayoutElements();
   if (!primary) return null;
@@ -13065,7 +13456,7 @@ async function boot() {
       });
     } catch (err) {}
   }
-  debugLog('v4.5.0.7 started');
+  debugLog('v4.5.0.8 started');
 }
 function waitForPageReady() {
   installNavigationListener({ deferRefresh: true });

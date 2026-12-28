@@ -23,6 +23,12 @@ XVault 沿用 BetterX 的 IndexedDB 数据库名。同一浏览器配置、同�
 
 查询示例和存储范围见[使用说明](XVault-Update/使用说明.md)。
 
+## 下载、拼图和导出
+
+- **下载历史**。打开面板右上角「⋯ → 下载历史」，按作者、帖子 ID 或类型查找图片、视频、GIF、拼图和截图。点记录打开原帖。旧版只记录过帖子 ID，无法推断具体下载了哪张图。
+- **多图拼接**。启用媒体下载后，长按帖子下载按钮或按住 Shift 点击，选中 2–9 张图片。选择纵向、横向或网格，点「拼图预览」即可保存 PNG 或 JPEG。已下载的原图带 ✓，支持「仅选未下载」。
+- **Markdown 导出**。在「⋯ → 导出 Markdown」中导出当前筛选命中的全部记录，也可限定为其中的收藏。备注与媒体预览链接默认不导出。要恢复数据请使用 JSON 备份。
+
 ## 记录规则
 
 | 模式 | 保存条件 |
@@ -50,10 +56,11 @@ XVault 沿用 BetterX 的 IndexedDB 数据库名。同一浏览器配置、同�
 
 若要独立维护本地修改，可在油猴中关闭此脚本的自动更新，下载完整仓库，在 Windows 安装 Node.js 22 或更高版本和 Git 后双击 **一键更新 XVault.cmd**。**一键回退 XVault.cmd** 能撤回工具生成且之后未经编辑的一次本地升级。两个启动器都只处理磁盘文件。
 
-详见[更新、恢复和测试说明](XVault-Update/使用说明.md)。`XVault-Update/upstream.txt` 是三方合并需要的原版源码，无需安装。
+详见[更新、恢复和测试说明](XVault-Update/使用说明.md)。`XVault-Update/upstream.txt` 是三方合并需要的原版源码。维护工具从 `XVault-Update/modules/` 组装功能模块。油猴只需安装单个 `XVault.user.js`，运行时不会从仓库加载模块。
 
 ```powershell
 node --check XVault.user.js
+node XVault-Update/patches.cjs
 node XVault-Update/test.cjs
 # 可选，需要 Python、Playwright 和 Chromium，使用模拟页面
 python -X utf8 XVault-Update/browser-test.py

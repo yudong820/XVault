@@ -15,7 +15,8 @@ const NAMESPACE = 'https://github.com/yudong820/XVault';
 const FIRST_HASH = 'b1855d2ee4054ee6431a767df182fb1c6e2b3e0e12204aee69e6669ae76a194e';
 const ORIGIN = 'https://update.greasyfork.org/scripts/588748/' + encodeURIComponent('更好的 X（BetterX）');
 const MAX = 8 * 1024 * 1024;
-const REV = '7';
+const REV = '8';
+const patches = require('./patches.cjs');
 const HEADER_END = '// ==/UserScript==';
 const urls = /^\/\/[ \t]+@(?:downloadURL|updateURL)[ \t]+[^\n]*\n/gmi;
 const normalize = s => s.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
@@ -96,6 +97,8 @@ function validate(text, local) {
       'function setFilterPause(', 'function compileVaultQuery(', 'compileVaultQuery.toString()',
       'function writeFavoriteTags(', 'favoriteTags: normalizeFavoriteTags(raw.favoriteTags)',
       'installVaultActions(panel);', 'function openRollback(', 'const XV_PRIOR_VERSIONS = [',
+      'function logDownloads(', 'function openDownloadHistory(', 'function composePhotos(',
+      'function enhanceMediaPicker(', 'function markdownEntry(', 'function openMarkdown(',
       "const XV_BUILD = '" + version + "';",
       '<span>XVault</span>', "const DB_NAME = 'x_post_vault_db'", 'function isSessionApiUrl(',
       'if (!isSessionApiUrl(url)) throw', 'Copyright (c) 2026 流萤可爱捏']) {
@@ -103,6 +106,7 @@ function validate(text, local) {
     }
     check(!/<details\b[^>]*\bid="BetterX-vault-toolbar"[^>]*\bopen\b|<details\b[^>]*\bopen\b[^>]*\bid="BetterX-vault-toolbar"/.test(text),
       '统计与筛选不再默认折叠，请检查。');
+    patches.verify(text);
   } else {
     check(!text.includes('id="BetterX-vault-toolbar"') && !/^\/\/\s+@downloadURL\s+none\s*$/mi.test(text),
       '请提供原作者的源码，不能用本地优化版作为上游。');
@@ -159,7 +163,7 @@ function merge(base, local, incoming) {
   const tmp = fs.mkdtempSync(path.join(__dirname, 'merge-'));
   const files = ['local.txt', 'base.txt', 'incoming.txt'];
   try {
-    const inputs = [setVersion(local, metadata(local, true), metadata(base)), brand(base), brand(incoming)];
+    const inputs = [setVersion(patches.strip(local), metadata(local, true), metadata(base)), brand(base), brand(incoming)];
     inputs.forEach((s, i) => fs.writeFileSync(path.join(tmp, files[i]), splitLongLines(stripUrls(s))));
     const r = spawnSync('git', ['merge-file', '-p', '--diff3', '--diff-algorithm=histogram',
       '-L', 'LOCAL', '-L', 'BASE', '-L', 'UPSTREAM', ...files],
@@ -170,7 +174,7 @@ function merge(base, local, incoming) {
     if (r.status !== 0) return { conflict: output.replaceAll('\x1f', '') };
     const merged = output.replaceAll('\n\x1f', '');
     check(!merged.includes('\x1f'), '临时换行无法还原。');
-    return { text: localize(merged, metadata(incoming)) };
+    return { text: patches.assemble(localize(merged, metadata(incoming))) };
   } finally {
     for (const f of files) fs.rmSync(path.join(tmp, f), { force: true });
     fs.rmdirSync(tmp);

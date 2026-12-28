@@ -2,6 +2,8 @@
 from pathlib import Path
 import tempfile
 import os
+import struct
+import zipfile
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -9,7 +11,8 @@ source = (root/'XVault.user.js').read_text('utf-8-sig')
 source = source.replace('waitForPageReady();\n})();','''window.bx={state,refreshUI,togglePanel,setSettingsPartial,filterPosts,rebuildPostIndex,
     dbGetAllPosts,openDb,POSTS_STORE,markPostsRead,readingTracks,vaultWindow,perfStats,getPostById,scanArticles,isSessionApiUrl,
     buildPostExportBlob,sanitizeImportedPost,mergeImportedPost,readMarks,readingKey,restoreReadingMark,filterIsPaused,
-    restoring:()=>!!markRestoreTimer,XV_BUILD};
+    restoring:()=>!!markRestoreTimer,XV_BUILD,showDownloadMediaPicker,handleDownloadClick,startDownloadJob,
+    logDownloads,readDownloadLedger};
     waitForPageReady();\n})();''')
 def run(browser):
     context=browser.new_context(locale='zh-CN',service_workers='block',viewport={'width':1280,'height':910})
@@ -259,6 +262,124 @@ def run(browser):
     page.locator('.xv-notice button').last.click()
     until("s.settings.adultSpamWhitelist.includes('abc') && !document.querySelector('.xv-notice')")
     print('temporary reveal, pause, resume, trust passed',flush=True)
+    # Generate local image fixtures. Nothing from X, personal browser profiles or the network.
+    ev("async()=>await s.dbWriteQueue")
+    load()
+    ev("""async()=>{
+      bx.setSettingsPartial({adultSpamKeywords:[],recordMode:'all',mediaDownload:true,trackDownloadedPosts:true});
+      const pixel=async(color,w,h)=>{
+        const c=document.createElement('canvas'); c.width=w; c.height=h;
+        const g=c.getContext('2d');g.fillStyle=color;g.fillRect(0,0,w,h);
+        return (await new Promise(ok=>c.toBlob(ok))).arrayBuffer();
+      };
+      const red=await pixel('#ff0000',80,40), blue=await pixel('#0000ff',40,80);
+      window.GM_xmlhttpRequest=req=>{
+        const timer=setTimeout(()=>req.onload({status:req.url.includes('bad')?404:200,
+          response:req.url.includes('red')?red:blue,responseHeaders:'content-type: image/png'}),10);
+        return {abort(){clearTimeout(timer);req.onabort()}};
+      };
+      window.files=['red','blue','bad'].map(n=>({url:'https://pbs.twimg.com/media/'+n+'.png?name=orig',mediaType:'image',ext:'png'}));
+      s.settings.downloadZip=true;
+      add(66666,340);
+      for (const f of files.slice(0,2)) {const img=new Image();img.src=f.url;img.width=40;img.height=40;a66666.append(img);}
+      window.pick=()=>{bx.handleDownloadClick(a66666,{username:'abc'},'66666',{selectMedia:true})};
+    }""")
+    until("get('66666')")
+    ev("pick()")
+    page.locator('#xv-preview').click()
+    def size():
+        until("document.querySelector('.xv-photo-preview canvas')")
+        return ev("()=>{const c=document.querySelector('.xv-photo-preview canvas');return [c.width,c.height]}")
+    assert size()==[80,200]
+    assert ev("""()=>{const g=document.querySelector('.xv-photo-preview canvas').getContext('2d');
+      return g.getImageData(5,5,1,1).data[0]===255 && g.getImageData(5,150,1,1).data[2]===255}""")
+    dialog_snap('vertical')
+    page.locator('#xv-preview').click()
+    page.select_option('#xv-layout','horizontal')
+    page.locator('#xv-gap').check()
+    page.locator('#xv-preview').click()
+    assert size()==[212,80]
+    page.locator('#xv-preview').click()
+    page.select_option('#xv-layout','grid')
+    page.locator('#xv-preview').click()
+    assert size()==[172,80]
+    with page.expect_download() as saved:
+        page.locator('[data-media-confirm]').click()
+    assert saved.value.suggested_filename.endswith('grid.png')
+    data=saved.value.path().read_bytes()
+    assert data.startswith(b'\x89PNG') and struct.unpack('>II',data[16:24])==(172,80)
+    assert not ev("s.settings.downloadedPostIds.includes('66666')")
+    ev("pick()")
+    page.select_option('#xv-format','JPEG')
+    page.locator('#xv-preview').click()
+    assert size()==[80,200]
+    with page.expect_download() as jpg:
+        page.locator('[data-media-confirm]').click()
+    assert jpg.value.path().read_bytes().startswith(b'\xff\xd8')
+    ev("void bx.showDownloadMediaPicker(files,a66666,'66666','abc')")
+    page.locator('#xv-preview').click()
+    until("document.querySelector('.xv-photo-preview+small').textContent.includes('失败')")
+    page.keyboard.press('Escape')
+    assert not ev("document.querySelector('#BetterX-media-picker')")
+    print('collage layouts, browser PNG/JPEG saves and failed media passed',flush=True)
+    with page.expect_download() as individual:
+        ev("void bx.startDownloadJob([files[0],files[2]],{username:'abc'},'66666')")
+    assert individual.value.path().read_bytes().startswith(b'\x89PNG')
+    until("s.settings.downloadedPostIds.includes('66666')")
+    until("async()=>(await bx.readDownloadLedger()).length===3")
+    ev("pick()")
+    page.locator('[data-xv-new]').click()
+    assert ev("Array.from(document.querySelectorAll('.BetterX-media-picker-item input'),x=>x.checked)")==[False,True]
+    assert page.locator('#xv-preview').is_disabled()
+    dialog_snap('picker')
+    page.locator('[data-media-cancel]').click()
+    with page.expect_download() as packed:
+        ev("""void bx.startDownloadJob([files[0],{mediaType:'video',ext:'mp4',url:'https://video.twimg.com/ext_tw_video/777/sample.mp4'},
+           {mediaType:'gif',ext:'mp4',url:'https://video.twimg.com/tweet_video/a.mp4'}],{username:'abc'},'66666')""")
+    with zipfile.ZipFile(packed.value.path()) as z:
+        assert len(z.namelist())==3 and z.testzip() is None
+    until("async()=>(await bx.readDownloadLedger()).length===5")
+    assert ev("""async()=>{const rows=await bx.readDownloadLedger();
+      return rows.filter(r=>r.zip).length===3 && rows.find(r=>r.type==='image').times===2 &&
+        !JSON.stringify(rows).includes('bad') && !JSON.stringify(rows).includes('https:')}""")
+    ev("s.settings.trackDownloadedPosts=false;bx.logDownloads('9','abc',[{type:'screenshot',key:'screenshot'}])")
+    assert ev("async()=>(await bx.readDownloadLedger()).length===5")
+    load()
+    ev("bx.togglePanel(true);s.settings.downloadedPostIds.push('123000')")
+    def menu(name):
+        page.locator('[data-action=menu-toggle]').click()
+        page.locator('[data-action=xv-'+name+']').click()
+    menu('history')
+    until("document.querySelectorAll('.xv-dl-row').length===6")
+    dialog_snap('history')
+    page.select_option('#xv-dl-type','legacy')
+    assert page.locator('.xv-dl-row').count()==1
+    page.select_option('#xv-dl-type','collage')
+    assert page.locator('.xv-dl-row').count()==2
+    page.fill('#xv-dl-query','unknown')
+    assert page.locator('.xv-dl-row').count()==0
+    choice()
+    print('file history, partial failures, ZIP, deduplication, legacy IDs and reload passed',flush=True)
+    ev("""s.posts=[{id:'909',username:'@sample',displayName:'Test * A',text:'alpha <b> [x](javascript:bad)',favorite:true,
+      favoriteTags:[{name:'Paris',color:'#1975c6'}],note:'do not share',mediaThumbs:['https://pbs.twimg.com/media/abc.png','https://example.org/tracker'],
+      lastCapturedAt:Date.now()},{id:'908',text:'alpha 2'},{id:'907',text:'hidden'}];bx.rebuildPostIndex();
+      s.searchQuery='alpha';bx.refreshUI()""")
+    menu('markdown')
+    dialog_snap('markdown')
+    with page.expect_download() as md:
+        choice()
+    content=md.value.path().read_text('utf8')
+    assert md.value.suggested_filename.endswith('-2.md') and '#Paris' in content and 'alpha 2' in content
+    assert 'hidden' not in content and 'do not share' not in content and 'https://pbs.twimg' not in content
+    assert '&lt;b&gt;' in content and '[x](javascript:' not in content and 'https://x.com/i/web/status/909' in content
+    menu('markdown')
+    for key in ['fav','note','media']:
+        page.locator('#xv-md-'+key).check()
+    with page.expect_download() as md:
+        choice()
+    content=md.value.path().read_text('utf8')
+    assert 'alpha 2' not in content and 'do not share' in content and 'pbs.twimg.com' in content and 'example.org' not in content
+    print('Markdown filtering, escaping, options and real file download passed',flush=True)
     ev("bx.togglePanel(true)")
     page.locator('[data-action="set-panel-view"][data-view="settings"]').click()
     assert ev("!!document.querySelector('#BetterX-perf-data')?.textContent")
