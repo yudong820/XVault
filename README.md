@@ -1,78 +1,117 @@
 # XVault
 
-XVault 是基于 [BetterX](https://github.com/Iskongkongyo/BetterX) 的独立油猴脚本，帮助你在 X 时间线里找回看过的帖子。按 **Alt+X** 打开面板，可以搜索正文、作者和备注，也能置顶、收藏或导出记录。
+XVault 是基于 [BetterX](https://github.com/Iskongkongyo/BetterX) 的油猴脚本，帮你找回在 X 上看过的帖子、记住阅读位置、整理收藏和下载媒体。
 
-## 安装与迁移
+**[安装稳定版](https://raw.githubusercontent.com/yudong820/XVault/stable/XVault.user.js)**　·　[使用指南](XVault-Update/使用说明.md)　·　[版本记录](https://github.com/yudong820/XVault/releases)　·　[反馈问题](https://github.com/yudong820/XVault/issues)
 
-1. 在浏览器中安装 Tampermonkey。如果已经使用 BetterX，建议先导出完整备份并停用旧脚本。
-2. 打开 [XVault 稳定版安装链接](https://raw.githubusercontent.com/yudong820/XVault/stable/XVault.user.js)，在油猴中确认安装，刷新 X 页面。
-3. 在「帖子 → 统计与筛选」选择列表样式和记录范围。默认使用紧凑列表，点击摘要可展开完整卡片。
+## 🚀 快速开始
 
-XVault 沿用 BetterX 的 IndexedDB 数据库名。同一浏览器配置、同一站点下通常可以继续使用已有记录。部分油猴偏好按脚本隔离，可能需要重新设置。请勿同时启用这两个脚本。
+> **从 BetterX 迁移？** 请先备份数据并停用旧脚本。同一浏览器配置和站点下通常可以沿用已有记录，部分偏好需要重新设置。
 
-## 找回、筛选和整理帖子
+1. 在浏览器中安装 [Tampermonkey](https://www.tampermonkey.net/)。
+2. 点击 **[安装 XVault](https://raw.githubusercontent.com/yudong820/XVault/stable/XVault.user.js)**，在油猴中确认安装，然后刷新 [X](https://x.com/home)。
+3. 按 <kbd>Alt</kbd> + <kbd>X</kbd> 打开面板。默认使用紧凑列表，点击摘要即可展开帖子。
 
-按 **Alt+X** 打开「帖子 → 统计与筛选」。工具栏默认折叠。
+## 🔎 找回与整理帖子
 
-| 入口 | 用法 |
+在「帖子」页点击 **统计与筛选**，展开默认收起的工具栏。
+
+| 想做什么 | 操作 |
 | --- | --- |
-| 阅读位置 | 停止滚动后自动记忆，也可以单独标记。刷新后点「上次阅读」或「回到标记」。如果原帖尚未加载，可以定位相邻帖或打开原帖。 |
-| 内容过滤 | 查看本地过滤原因，单独显示一条、信任作者，或暂停 10 分钟。可关闭时间线中的原因提示。 |
-| 组合搜索 | 选择作者、媒体、抓取日期和标签，也可以在搜索框输入 `from:alice since:2026-01-01 has:video -is:opened`。 |
-| 收藏标签 | 展开单条卡片点「标签」添加彩色标签。工具栏的「收藏标签」批量修改当前筛选命中的收藏。JSON 备份包含标签。 |
+| 继续阅读 | 停止滚动后自动保存进度。点「阅读位置 → 上次阅读」返回，也可以手动标记。 |
+| 找一条旧帖 | 用「组合搜索」筛选作者、抓取日期、媒体和标签。搜索框也能直接查正文、作者和备注。 |
+| 整理收藏 | 展开卡片点「标签」添加彩色标签，或在「收藏标签」批量整理当前筛选中的收藏。 |
+| 查看隐藏帖 | 在过滤提示上点「查看一次」或「信任作者」。也可以在「内容过滤」中暂停过滤 10 分钟。 |
 
-查询示例和存储范围见[使用说明](XVault-Update/使用说明.md)。
+例如，想找 `@alice` 的视频帖，只看 2026 年 1 月 1 日以来记录且尚未打开的内容，可以输入下面这条查询。
 
-## 下载、拼图和导出
+```text
+from:alice since:2026-01-01 has:video -is:opened
+```
 
-- **下载历史**。打开面板右上角「⋯ → 下载历史」，按作者、帖子 ID 或类型查找图片、视频、GIF、拼图和截图。点记录打开原帖。旧版只记录过帖子 ID，无法推断具体下载了哪张图。
-- **多图拼接**。启用媒体下载后，长按帖子下载按钮或按住 Shift 点击，选中 2–9 张图片。选择纵向、横向或网格，点「拼图预览」即可保存 PNG 或 JPEG。已下载的原图带 ✓，支持「仅选未下载」。
-- **Markdown 导出**。在「⋯ → 导出 Markdown」中导出当前筛选命中的全部记录，也可限定为其中的收藏。备注与媒体预览链接默认不导出。要恢复数据请使用 JSON 备份。
+空格表示同时满足，减号表示排除。日期按最后抓取时间计算。[查看更多搜索示例](XVault-Update/使用说明.md#组合搜索和标签)
 
-## 记录规则
+<details>
+<summary>哪些帖子会被记录？</summary>
 
-| 模式 | 保存条件 |
+在「统计与筛选」里切换记录范围，不会清除已有记录。
+
+| 记录范围 | 保存条件 |
 | --- | --- |
-| 全部出现（默认） | 保存允许来源中已加载的帖子，包括预加载内容 |
-| 有效浏览 | 前台连续可见至少一半并停留 0.8 秒，或主动打开 |
-| 仅打开详情 | 保存主动打开的帖子 |
+| 全部出现（默认） | 保存允许来源中已加载的帖子，包括预加载内容。 |
+| 有效浏览 | 帖子在前台连续可见至少一半并停留 0.8 秒，或主动打开详情。 |
+| 仅打开详情 | 只保存主动打开的帖子。 |
 
-详情页来源默认关闭。若想记录直接访问的详情网址，在「统计与筛选」中勾选「记录详情页来源」。手动标为已读不会增加打开数量。快速消失仅表示短暂可见后页面移除了帖子，无法推断原帖是否已删除。
+直接访问详情网址默认不记录。如有需要，勾选「记录详情页来源」。手动标为已读不会增加打开次数。「快速消失」只表示页面移除了短暂出现的帖子，无法据此判断原帖是否已删除。
 
-## 性能和数据
+</details>
 
-- 帖子列表只渲染可见区域、附近的缓冲行和正在编辑的卡片。按日期分组的列表可折叠整天。
-- 本地数据库分批读取。候选达到 1,000 条时，文本搜索优先使用后台线程，无法启用时回到主线程。
-- 浏览记录保存在浏览器内，清理站点数据可能丢失记录。备份包含帖子和备注，请妥善保管。
-- 继承的媒体和通知功能会访问 X 接口及媒体域名。通知管理使用当前 X 登录会话，修改订阅会影响账号。权限和允许访问的域名见脚本头。
+## 📥 下载、导出与备份
 
-## 更新与测试
+**下载与拼图**　启用媒体下载后，长按帖子下载按钮，或按住 <kbd>Shift</kbd> 点击。选中 2–9 张静态图片，即可预览纵向、横向或网格拼图，保存为 PNG 或 JPEG。已下载项带 ✓，可用「仅选未下载」补齐其余图片。
 
-**从 4.5.0.5 或更早的本地版本迁移时，请先备份并手动安装一次稳定版。** 旧版禁用了更新检查。4.5.0.6 起，保持油猴的脚本更新检查开启，即可按油猴的检查周期获取稳定版。仅在油猴编辑器内做的修改可能被自动更新覆盖。
+| 面板右上角「⋯」 | 用途 |
+| --- | --- |
+| 下载历史 | 按作者、帖子 ID 或媒体类型查找记录，点击可打开原帖。旧记录可能只有帖子 ID。 |
+| 导出 Markdown | 导出当前筛选结果或其中的收藏，适合阅读和整理。备注与媒体预览链接默认不导出。 |
+| 备份全部 / 导入 | 用 JSON 备份或恢复帖子、备注和收藏标签。阅读位置和下载明细不随帖子备份导出。 |
 
-[GitHub Actions](https://github.com/yudong820/XVault/actions/workflows/xvault.yml) 每 6 小时检查一次 BetterX。发现新版后会三方合并，检查脚本权限、版本和定制功能，运行更新器测试及 Chromium 界面回归。全部通过且发布文件校验一致后，才会更新 `stable` 分支。可在 [Releases](https://github.com/yudong820/XVault/releases) 查看历史版本。
+> **浏览记录保存在本机。** 清理站点数据前请先备份，妥善保管含私人备注的文件。媒体和通知功能会访问 X 及媒体域名，修改通知订阅会影响当前登录账号。
 
-**回退已安装的脚本**。先在右上角「⋯ → 备份全部」导出 JSON，再点「⋯ → 版本回退」，选一个历史稳定版，在油猴中确认安装并刷新页面。回退只影响本机。旧版可能无法保留新增字段。回退包的版本号比当前版本多一段 `.1`，以便跳过本次更新，继续接收下一正式版。需要提前恢复时可以手动重装上方稳定版。
+## 🔄 更新与回退
 
-若要独立维护本地修改，可在油猴中关闭此脚本的自动更新，下载完整仓库，在 Windows 安装 Node.js 22 或更高版本和 Git 后双击 **一键更新 XVault.cmd**。**一键回退 XVault.cmd** 能撤回工具生成且之后未经编辑的一次本地升级。两个启动器都只处理磁盘文件。
+开启油猴的脚本更新检查，即可按油猴的检查周期获取稳定版。使用 **4.5.0.5 或更早版本** 的用户需先备份，再手动安装一次稳定版。
 
-详见[更新、恢复和测试说明](XVault-Update/使用说明.md)。`XVault-Update/upstream.txt` 是三方合并需要的原版源码。维护工具从 `XVault-Update/modules/` 组装功能模块。油猴只需安装单个 `XVault.user.js`，运行时不会从仓库加载模块。
+需要回退时，先点 **⋯ → 备份全部**，再点 **⋯ → 版本回退**。选择历史稳定版，在油猴中确认安装并刷新 X。回退只影响本机，旧版可能无法保留新增字段。
+
+<details>
+<summary>为什么回退后版本号多了 <code>.1</code>？</summary>
+
+回退包使用所选历史版本的代码，并在当前版本号末尾加上 `.1`。这样油猴会跳过刚退掉的版本，下一正式版仍可自动更新。也可以随时[重新安装最新稳定版](https://raw.githubusercontent.com/yudong820/XVault/stable/XVault.user.js)。
+
+</details>
+
+## 🛠️ 开发与维护
+
+[GitHub Actions](https://github.com/yudong820/XVault/actions/workflows/xvault.yml) 每 6 小时检查一次 [BetterX 上游](https://greasyfork.org/zh-CN/scripts/588748)。发现更新后，自动合并源码并重新组装模块。权限检查、回归测试和发布文件校验全部通过后，才会更新 `stable` 分支。
+
+<details>
+<summary>本地定制、性能与测试命令</summary>
+
+### 本地定制
+
+只需安装 `XVault.user.js` 即可使用全部功能。维护工具使用 `XVault-Update/upstream.txt` 作为三方合并基准，发布前将 [功能模块](XVault-Update/modules/) 组装进脚本。
+
+若要长期保留个人修改，请关闭油猴对此脚本的自动更新，避免编辑器中的改动被覆盖。下载完整仓库，在 Windows 安装 Node.js 22 或更高版本及 Git。
+
+- 双击 **一键更新 XVault.cmd**，检查并合并 BetterX 新版。
+- 双击 **一键回退 XVault.cmd**，撤回最近一次匹配备份且之后未经编辑的本地升级。
+
+两个启动器只修改磁盘文件。[查看更新与恢复说明](XVault-Update/使用说明.md#可选的本地更新)
+
+### 性能与测试
+
+列表只渲染可见区域、附近的缓冲行和正在编辑的卡片。IndexedDB 分批读取记录。搜索候选达到 1,000 条时优先使用后台线程。可在「设置 → 高级设置 → 性能统计」查看运行情况。
 
 ```powershell
 node --check XVault.user.js
 node XVault-Update/patches.cjs
 node XVault-Update/test.cjs
-# 可选，需要 Python、Playwright 和 Chromium，使用模拟页面
+
+# 浏览器回归测试使用模拟页面，需安装 Python、Playwright 和 Chromium
 python -X utf8 XVault-Update/browser-test.py
 ```
 
+</details>
+
 ## 🙏 参考项目与致谢
 
-XVault 基于 [流萤可爱捏（Iskongkongyo）](https://github.com/Iskongkongyo) 的 **[更好的 X（BetterX）](https://github.com/Iskongkongyo/BetterX)** 二次开发。感谢原作者开源并持续维护帖子记录、内容过滤、媒体下载、截图和通知管理等功能。XVault 的自动更新工具以 [Greasy Fork 上的 BetterX 发布版](https://greasyfork.org/zh-CN/scripts/588748) 为上游，合并新版时保留本项目的定制功能。
+特别感谢 [流萤可爱捏（Iskongkongyo）](https://github.com/Iskongkongyo) 开源并维护 **[更好的 X（BetterX）](https://github.com/Iskongkongyo/BetterX)**。XVault 沿用了原作的帖子记录、内容过滤、媒体下载、截图和通知管理等功能。
 
-### XVault 的设计参考
+<details>
+<summary>XVault 的设计参考</summary>
 
-感谢以下项目的作者和贡献者公开设计与实现。下表列出我们在开发时参考的具体做法，使用 XVault 无需额外安装这些项目。
+感谢以下作者和贡献者公开设计与实现。使用 XVault 无需额外安装这些项目。
 
 | 参考项目 | 作者或维护者 | 参考内容 |
 | --- | --- | --- |
@@ -88,7 +127,10 @@ XVault 基于 [流萤可爱捏（Iskongkongyo）](https://github.com/Iskongkongy
 | [patch-package](https://github.com/ds300/patch-package) | [ds300](https://github.com/ds300) | 将本地改动拆成可单独维护和校验的补丁 |
 | [Pull](https://github.com/wei/pull) | [wei](https://github.com/wei) | 自动跟踪上游更新，并在合并前检查变更 |
 
-### BetterX 原作的参考项目与贡献者
+</details>
+
+<details>
+<summary>BetterX 原作的参考项目与贡献者</summary>
 
 以下来源由 [BetterX 原作者在致谢中列出](https://github.com/Iskongkongyo/BetterX#-致谢)。XVault 沿用了相关功能，在此一并致谢。
 
@@ -98,6 +140,8 @@ XVault 基于 [流萤可爱捏（Iskongkongyo）](https://github.com/Iskongkongy
 - [X Post Screenshot](https://github.com/PYUDNG/x-post-screenshot)（PYUDNG）— 帖子菜单中的截图入口、页面渲染与资源处理。
 - [鱼皮的 X 助手](https://github.com/liyupi/yupi-x-helper)（liyupi）— 从页面已加载的数据中恢复帖子浏览量。
 - [LolipopJ](https://github.com/LolipopJ) 通过 [BetterX PR #3](https://github.com/Iskongkongyo/BetterX/pull/3) 贡献了作者链接功能及相关布局、缓存与测试。
+
+</details>
 
 ## 📄 许可证
 
