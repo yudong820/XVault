@@ -1,5 +1,5 @@
 'use strict';
-// 仅依赖 Node.js、Git 和 Windows 自带的 curl。下载的脚本只做静态检查，不在 Node 中运行。
+// 仅依赖 Node.js、Git 和 curl。下载的脚本只做静态检查，不在 Node 中运行。
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -7,18 +7,20 @@ const { Script } = require('node:vm');
 const { createHash, randomUUID } = require('node:crypto');
 
 const JS = 'XVault.user.js';
+const META = 'XVault.meta.js';
+const RELEASE_ROOT = 'https://raw.githubusercontent.com/yudong820/XVault/stable/';
 const TXT = 'XVault.txt';
 const TOOL = 'XVault-Update';
 const NAMESPACE = 'https://github.com/yudong820/XVault';
 const FIRST_HASH = 'b1855d2ee4054ee6431a767df182fb1c6e2b3e0e12204aee69e6669ae76a194e';
 const ORIGIN = 'https://update.greasyfork.org/scripts/588748/' + encodeURIComponent('更好的 X（BetterX）');
 const MAX = 8 * 1024 * 1024;
-const REV = '5';
+const REV = '6';
 const HEADER_END = '// ==/UserScript==';
 const urls = /^\/\/[ \t]+@(?:downloadURL|updateURL)[ \t]+[^\n]*\n/gmi;
 const normalize = s => s.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
 const digest = s => createHash('sha256').update(normalize(s)).digest('hex');
-const crlf = s => normalize(s).replaceAll('\n', '\r\n');
+const crlf = s => process.platform === 'win32' ? normalize(s).replaceAll('\n', '\r\n') : normalize(s);
 function check(ok, message) { if (!ok) throw new Error(message); }
 function decode(bytes) {
   check(bytes.length <= MAX, '源码超过 8 MB，已停止。');
@@ -32,7 +34,8 @@ function read(file) {
 }
 function download(ext) {
   const url = ORIGIN + '.' + ext + '.js';
-  const curl = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'curl.exe');
+  const curl = process.platform === 'win32'
+    ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'curl.exe') : 'curl';
   const r = spawnSync(curl, ['-q', '--silent', '--show-error', '--fail', '--proto', '=https',
     '--connect-timeout', '10', '--max-time', '35', '--max-filesize', String(MAX),
     '--retry', '1', '--retry-delay', '1', '--write-out', '\n%{response_code}', url],
@@ -53,7 +56,8 @@ function metadata(text, local = false) {
   }
   if (local) {
     check(field('namespace') === NAMESPACE && field('name') === 'XVault', 'XVault 名称或命名空间不匹配。');
-    check(field('downloadURL') === 'none' && field('updateURL') === 'none', 'XVault 自动更新设置被更改。');
+    check(field('downloadURL') === RELEASE_ROOT + JS && field('updateURL') === RELEASE_ROOT + META,
+      'XVault 自动更新设置被更改。');
     for (const locale of ['zh-CN', 'zh-TW', 'ja', 'en']) {
       check(field('name:' + locale) === 'XVault', '多语言脚本名称未保留。');
     }
@@ -124,7 +128,21 @@ function brand(text) {
 }
 function localize(text, upstream) {
   return brand(setVersion(stripUrls(text), upstream, upstream + '.' + REV))
-    .replace(HEADER_END, '// @downloadURL none\n// @updateURL none\n' + HEADER_END);
+    .replace(HEADER_END, '// @downloadURL ' + RELEASE_ROOT + JS + '\n// @updateURL ' + RELEASE_ROOT + META + '\n' + HEADER_END);
+}
+function metaFile(text) {
+  const normalized = normalize(text);
+  metadata(normalized, true);
+  return normalized.slice(0, normalized.indexOf(HEADER_END) + HEADER_END.length) + '\n';
+}
+// 新增权限、外部依赖、注入方式和未知指令均需人工复核。忽略版本和展示文案。
+function manifest(text) {
+  return normalize(text).split(HEADER_END)[0].split('\n')
+    .filter(line => !/^\/\/[ \t]+@(?:version|description(?::[\w-]+)?|name(?::[\w-]+)?|icon|author|downloadURL|updateURL)[ \t]+/i.test(line))
+    .map(line => line.trim().replace(/[ \t]+/g, ' ')).filter(Boolean).sort().join('\n');
+}
+function checkPolicy(base, next) {
+  check(manifest(base) === manifest(next), '脚本权限、依赖或元数据变动，请人工复核后再发布。');
 }
 // HTML、样式和词典有数万字符的单行。用保留标记标识临时换行，合并后精确还原。
 function splitLongLines(text) {
@@ -184,7 +202,7 @@ function commit(changes, dir) {
 }
 
 function update(root, { from, preview = false, fetchSource = download, log = console.log } = {}) {
-  const script = path.join(root, JS), mirror = path.join(root, TXT);
+  const script = path.join(root, JS), mirror = path.join(root, TXT), meta = path.join(root, META);
   const tool = path.join(root, TOOL), baseline = path.join(tool, 'upstream.txt');
   const lock = path.join(tool, 'running.lock');
   try { fs.writeFileSync(lock, String(process.pid), { flag: 'wx' }); }
@@ -194,6 +212,7 @@ function update(root, { from, preview = false, fetchSource = download, log = con
   }
   try {
     const oldJS = fs.readFileSync(script), oldTXT = fs.existsSync(mirror) ? fs.readFileSync(mirror) : null;
+    const oldMeta = fs.existsSync(meta) ? fs.readFileSync(meta) : null;
     const local = decode(oldJS);
     check(!oldTXT || local === decode(oldTXT), '两份优化版内容不同，为防止丢失修改，请先核对并同步 .user.js 和 .txt。');
     const oldBase = fs.readFileSync(baseline);
@@ -215,6 +234,8 @@ function update(root, { from, preview = false, fetchSource = download, log = con
     log('发现原版 ' + next + '，正在校验并合并…');
     const incoming = from ? incomingFile : fetchSource('user');
     check(validate(incoming, false) === next, '更新信息与下载到的版本不同，请稍后重试。');
+    checkPolicy(base, incoming);
+    check(compare(next + '.' + REV, current) > 0, '合并版本号未递增，请人工调整版本。');
     const result = merge(base, local, incoming);
     const history = path.join(tool, 'history', new Date().toISOString().replaceAll(':', '-')
       + '_' + v + '_to_' + next + (result.conflict ? '_conflict' : ''));
@@ -230,10 +251,12 @@ function update(root, { from, preview = false, fetchSource = download, log = con
       throw new Error('本地和原作者修改了同一处，已停止，现有脚本未改动。\n请核对备份目录中的 conflict.txt，不要直接安装该文件。');
     }
     const version = validate(result.text, true);
+    checkPolicy(local, result.text);
     check(version === next + '.' + REV, '合并后的版本号异常。');
     if (preview) { log('试合并通过，没有替换文件。'); return 'preview'; }
     commit([
       { file: script, text: result.text, old: oldJS },
+      { file: meta, text: metaFile(result.text), old: oldMeta },
       { file: mirror, text: result.text, old: oldTXT },
       { file: baseline, text: incoming, old: oldBase }
     ], history);
@@ -256,4 +279,4 @@ if (require.main === module) {
     process.exitCode = 1;
   }
 }
-module.exports = { update, merge, localize, validate, compare, commit, JS, TXT, TOOL };
+module.exports = { update, merge, localize, validate, compare, commit, JS, META, TXT, TOOL, REV, metaFile, read, digest };

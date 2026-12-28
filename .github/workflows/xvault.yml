@@ -1,0 +1,98 @@
+name: XVault update and release
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/xvault.yml'
+      - 'XVault.user.js'
+      - 'XVault.meta.js'
+      - 'XVault-Update/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xvault-release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.repository == 'yudong820/XVault' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      release: ${{ steps.build.outputs.release }}
+      checksum: ${{ steps.build.outputs.checksum }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Check BetterX and merge candidate
+        id: build
+        run: node XVault-Update/ci.cjs prepare
+      - name: Save conflict for manual resolution
+        if: failure() && steps.build.outcome == 'failure'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: merge-conflict
+          path: XVault-Update/history/**/conflict.txt
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Check syntax, two consecutive upgrades and rollback
+        run: |
+          node --check XVault.user.js
+          node XVault-Update/test.cjs
+      - name: Save exact upstream input for reproducible publication
+        if: steps.build.outputs.release == 'true'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: upstream
+          path: XVault-Update/upstream.txt
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+      - name: Run isolated Chromium regression tests
+        if: steps.build.outputs.release == 'true' || github.event_name != 'schedule'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install --disable-pip-version-check playwright==1.56.0
+          python -m playwright install --only-shell chromium
+          python -X utf8 XVault-Update/browser-test.py
+
+  publish:
+    needs: test
+    if: needs.test.outputs.release == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: upstream
+          path: candidate
+      - name: Rebuild and compare with tested candidate
+        id: verified
+        env:
+          TESTED_CHECKSUM: ${{ needs.test.outputs.checksum }}
+        run: node XVault-Update/ci.cjs verify
+      - name: Publish release and advance stable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.verified.outputs.version }}
+        run: bash XVault-Update/publish.sh

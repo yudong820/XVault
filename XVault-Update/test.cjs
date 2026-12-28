@@ -3,7 +3,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { update, compare, commit, validate, JS, TXT, TOOL } = require('./update.cjs');
+const { update, compare, commit, validate, metaFile, JS, META, TXT, TOOL } = require('./update.cjs');
+const { inspect, needsRelease } = require('./ci.cjs');
 const parent = fs.realpathSync(__dirname);
 const here = path.dirname(parent);
 const tmp = fs.mkdtempSync(path.join(parent, 'test-'));
@@ -12,8 +13,9 @@ const replace = (s, a, b) => { assert.ok(s.includes(a), a); return s.replace(a, 
 const baseFile = path.join(tmp, TOOL, 'upstream.txt');
 const script = path.join(tmp, JS);
 const mirror = path.join(tmp, TXT);
+const meta = path.join(tmp, META);
 const run = opts => update(tmp, { log() {}, ...opts });
-const snapshot = () => [script, mirror, baseFile].map(f => fs.existsSync(f) ? read(f) : null);
+const snapshot = () => [script, mirror, meta, baseFile].map(f => fs.existsSync(f) ? read(f) : null);
 const requireUnchanged = fn => {
   const before = snapshot();
   fn();
@@ -25,6 +27,7 @@ try {
   const saved = path.join(__dirname, 'upstream.txt');
   fs.copyFileSync(saved, baseFile);
   const local = read(script);
+  assert.equal(read(path.join(here, META)), metaFile(local));
   const required = ['installVaultWindow();', 'function createVaultWorker(', 'id="BetterX-list-mode"',
     'id="BetterX-record-mode"', 'function updateDwell(', 'confirmPostNavigation();', 'manualRead: true'];
   for (const fragment of required) {
@@ -32,9 +35,20 @@ try {
   }
   const base = read(baseFile);
   assert.throws(() => validate(local.replace('github.com/yudong820/XVault', 'example.com'), true), /命名空间/);
-  assert.throws(() => validate(local.replace('@updateURL none', '@updateURL https://example.com'), true), /自动更新/);
+  for (const key of ['updateURL', 'downloadURL']) {
+    assert.throws(() => validate(local.replace('@' + key + ' https:', '@' + key + ' http:'), true), /自动更新/);
+  }
   assert.throws(() => validate(local, false), /命名空间/);
   const prev = base.match(/^\/\/\s+@version\s+(\S+)/m)[1];
+  if (process.cwd() === here) {
+    const {version, checksum} = inspect();
+    assert.match(checksum, /^[a-f0-9]{64}$/);
+    assert.equal(needsRelease(version, null), true);
+    assert.equal(needsRelease(version, local), false);
+    assert.throws(() => needsRelease(version, local + '\n'), /Bump REV/);
+    assert.throws(() => needsRelease('0.1.0', local), /downgrade/);
+    assert.equal(needsRelease('999999999.0.0', local), true);
+  }
   const next = (Number(prev.split('.')[0]) + 1) + '.0.0';
   const next2 = next.slice(0, -1) + '1';
   const version = (s, v) => s.replaceAll(prev, v);
@@ -54,6 +68,9 @@ try {
     assert.throws(() => run(remote(version(base, '0.1.0'))), /降级/);
     assert.throws(() => run(remote('<html>')), /油猴/);
     assert.throws(() => run(remote(incoming.replace('Iskongkongyo', 'someone'))), /命名空间/);
+    for (const field of ['grant GM_download', 'require https://example.com/a.js', 'connect example.com', 'match https://example.com/*']) {
+      assert.throws(() => run(remote(incoming.replace('// ==/UserScript==', '// @' + field + '\n// ==/UserScript=='))), /人工复核/);
+    }
     assert.throws(() => run(remote(incoming.replace('function boot()', 'function boot(;)'))));
     assert.throws(() => run({fetchSource: ext => ext === 'meta' ? incoming : base}), /版本不同/);
     assert.throws(() => run({fetchSource: () => { throw Error('offline'); }}), /offline/);
@@ -63,6 +80,7 @@ try {
   assert.equal(run(remote(incoming)), 'updated');
   assert.equal(read(baseFile), incoming);
   assert.equal(read(script), changed(version(local, next)));
+  assert.equal(read(meta), metaFile(read(script)));
   assert.equal(read(mirror), read(script));
   const history = path.join(tmp, TOOL, 'history');
   const initial = path.join(history, fs.readdirSync(history)[0]);
@@ -77,6 +95,7 @@ try {
   assert.equal(run({from:manual}), 'updated');
   assert.equal(read(script), edited.replaceAll(next, next2).replace('模拟新功能', '模拟第二次升级'));
   assert.equal(read(baseFile), second);
+  assert.equal(read(meta), metaFile(read(script)));
   assert.match(read(script), /@name\s+XVault\n/);
   assert.ok(read(script).includes('https://github.com/yudong820/XVault'));
   for (const fragment of required) assert.ok(read(script).includes(fragment), fragment);

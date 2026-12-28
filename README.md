@@ -5,7 +5,7 @@ XVault 是基于 [BetterX](https://github.com/Iskongkongyo/BetterX) 的独立油
 ## 安装与迁移
 
 1. 在浏览器中安装 Tampermonkey。如果已经使用 BetterX，建议先导出完整备份并停用旧脚本。
-2. 打开 [XVault.user.js 安装链接](https://raw.githubusercontent.com/yudong820/XVault/main/XVault.user.js)，在油猴中确认安装，刷新 X 页面。
+2. 打开 [XVault 稳定版安装链接](https://raw.githubusercontent.com/yudong820/XVault/stable/XVault.user.js)，在油猴中确认安装，刷新 X 页面。
 3. 在「帖子 → 统计与筛选」选择列表样式和记录范围。默认使用紧凑列表，点击摘要可展开完整卡片。
 
 XVault 沿用 BetterX 的 IndexedDB 数据库名。同一浏览器配置、同一站点下通常可以继续使用已有记录。部分油猴偏好按脚本隔离，可能需要重新设置。请勿同时启用这两个脚本。
@@ -29,7 +29,11 @@ XVault 沿用 BetterX 的 IndexedDB 数据库名。同一浏览器配置、同�
 
 ## 更新与测试
 
-XVault 关闭了油猴自动更新以保护本地改动。要合并新版 BetterX，请下载完整仓库，在 Windows 上安装 Node.js 22 或更高版本和 Git，双击 **一键更新 XVault.cmd**。检查合并结果后，将 `XVault.user.js` 保存到油猴。合并冲突时保留原文件。
+**从 4.5.0.5 或更早的本地版本迁移时，请先备份并手动安装一次稳定版。** 旧版禁用了更新检查。4.5.0.6 起，保持油猴的脚本更新检查开启，即可按油猴的检查周期获取稳定版。仅在油猴编辑器内做的修改可能被自动更新覆盖。
+
+[GitHub Actions](https://github.com/yudong820/XVault/actions/workflows/xvault.yml) 每 6 小时检查一次 BetterX。发现新版后会三方合并，检查脚本权限、版本和定制功能，运行更新器测试及 Chromium 界面回归。全部通过且发布文件校验一致后，才会更新 `stable` 分支。可在 [Releases](https://github.com/yudong820/XVault/releases) 查看历史版本。
+
+若要独立维护本地修改，可在油猴中关闭此脚本的自动更新，下载完整仓库，在 Windows 安装 Node.js 22 或更高版本和 Git 后双击 **一键更新 XVault.cmd**。
 
 详见[更新、恢复和测试说明](XVault-Update/使用说明.md)。`XVault-Update/upstream.txt` 是三方合并需要的原版源码，无需安装。
 
