@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.user.js text eol=lf
+XVault-Update/upstream.txt text eol=lf
