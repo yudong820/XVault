@@ -7,7 +7,9 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 source = (root/'XVault.user.js').read_text('utf-8-sig')
 source = source.replace('waitForPageReady();\n})();','''window.bx={state,refreshUI,togglePanel,setSettingsPartial,filterPosts,rebuildPostIndex,
-    dbGetAllPosts,openDb,POSTS_STORE,markPostsRead,readingTracks,vaultWindow,perfStats,getPostById,scanArticles,isSessionApiUrl};
+    dbGetAllPosts,openDb,POSTS_STORE,markPostsRead,readingTracks,vaultWindow,perfStats,getPostById,scanArticles,isSessionApiUrl,
+    buildPostExportBlob,sanitizeImportedPost,mergeImportedPost,readMarks,readingKey,restoreReadingMark,filterIsPaused,
+    restoring:()=>!!markRestoreTimer,XV_BUILD};
     waitForPageReady();\n})();''')
 def run(browser):
     context=browser.new_context(locale='zh-CN',service_workers='block',viewport={'width':1280,'height':910})
@@ -20,7 +22,8 @@ def run(browser):
     def load():
         page.goto('https://x.com/home')
         ev("""() => {
-          window.GM_getValue=(key,fallback)=>fallback; window.GM_setValue=()=>{}; window.GM_registerMenuCommand=()=>{};
+          window.GM_getValue=(key,fallback)=>JSON.parse(localStorage.getItem(key))??fallback;
+          window.GM_setValue=(key,value)=>localStorage.setItem(key,JSON.stringify(value)); window.GM_registerMenuCommand=()=>{};
           window.add=(id,h=100)=>{
             const a=document.createElement('article');
             a.style.height=h+'px';a.dataset.testid='tweet';a.id='a'+id;
@@ -87,6 +90,9 @@ def run(browser):
     ev("s.searchQuery='special';bx.refreshUI()")
     until("s.lastFilteredCount===455")
     print('worker',ev("bx.perfStats"),flush=True)
+    assert ev('bx.perfStats.worker')
+    ev("s.searchQuery='from:test has:image -is:opened special';bx.refreshUI()")
+    until("s.lastFilteredCount===bx.filterPosts(s.posts).length && s.lastFilteredCount>100 && s.lastFilteredCount<130")
     assert ev('bx.perfStats.worker')
     ev("s.searchQuery='noneXYZ'; bx.refreshUI(); s.searchQuery='special'; bx.refreshUI();")
     wait(200)
@@ -159,6 +165,100 @@ def run(browser):
     assert ev("s.posts.length>=655 && s.settings.recordMode==='opened' && s.settings.vaultView==='full' && bx.perfStats.dbBatches>=4")
     assert ev("get('1').qualifiedAt && get('2').manualRead && !get('2').clicked && get('6').clicked && get('7').flashLost")
     assert ev("bx.perfStats.scans===1")
+    # Search, tag editing, JSON round-trip and scoped batch changes.
+    def tool(name):
+        ev("""name=>{bx.togglePanel(true);s.vaultToolbarEl.open=true;
+          s.panelEl.querySelector('[data-action="xv-'+name+'"]').click()}""",name)
+    def choice(which='primary'):
+        page.locator('#BetterX-choice-dialog [data-dialog-choice='+which+']').click()
+    def dialog_snap(name):
+        if os.environ.get('XVAULT_SCREENSHOTS'):
+            page.locator('.BetterX-dialog').screenshot(path=str(Path(tempfile.gettempdir())/('bx-'+name+'.png')))
+    tool('search')
+    page.fill('#xv-query','"Post 1 hello" -has:image')
+    page.fill('#xv-from','@abc')
+    page.fill('#xv-since','2000-01-01')
+    page.fill('#xv-until','2100-01-01')
+    dialog_snap('search')
+    choice()
+    until("s.lastFilteredCount===1")
+    page.locator('[data-action=xv-tag][data-id="1"]').click()
+    page.fill('#xv-labels','Travel Ideas, 旅行, 旅行')
+    page.locator('[data-color]').nth(2).click()
+    dialog_snap('tags')
+    choice()
+    until("get('1').favorite && get('1').favoriteTags?.length===2")
+    assert ev("get('1').favoriteTags[0].color==='#9b55bf'")
+    assert ev("""async()=>{const p=get('1'), raw=JSON.parse(await bx.buildPostExportBlob([p],{}).text()).posts[0];
+      const item=bx.sanitizeImportedPost(raw);
+      return item.favoriteTags.length===2 && bx.mergeImportedPost({...p,favoriteTags:[]},item).favoriteTags[1].name==='旅行'
+        && bx.sanitizeImportedPost({...raw,favoriteTags:undefined}).favoriteTags.length===0}""")
+    tool('batch')
+    page.fill('#xv-labels','计划')
+    choice()
+    until("get('1').favoriteTags.length===3")
+    tool('batch')
+    page.select_option('#xv-tag-op','remove')
+    page.fill('#xv-labels','旅行')
+    choice()
+    until("get('1').favoriteTags.length===2")
+    tool('search')
+    page.fill('#xv-query','is:favorite')
+    page.select_option('#xv-tag-filter','tag:Travel Ideas')
+    choice()
+    until("s.lastFilteredCount===1 && !!document.querySelector('.xv-tag')")
+    ev("window.open=url=>window.openedUrl=url")
+    page.locator('[data-action=menu-toggle]').click()
+    page.locator('[data-action=xv-rollback]').click()
+    target=page.input_value('#xv-release')
+    dialog_snap('rollback')
+    choice()
+    assert ev("window.openedUrl") == 'https://raw.githubusercontent.com/yudong820/XVault/rollback/v'+ev("bx.XV_BUILD")+'/v'+target+'.user.js'
+    print('tags, search, backup, rollback passed',flush=True)
+    ev("bx.togglePanel(false);bx.setSettingsPartial({recordMode:'all'});for(let i=1000;i<1030;i++)add(i);scrollTo(0,460)")
+    until("bx.readMarks().entries.some(m=>!m.manual && m.key===bx.readingKey())")
+    tool('position')
+    choice()
+    mark=ev("bx.readMarks().entries.find(m=>m.manual)")
+    assert mark and mark['neighbors']
+    ev("document.cookie='twid=u%3D1234; path=/'")
+    assert ev("bx.readingKey()")!=mark['key']
+    ev("document.cookie='twid=; max-age=0; path=/'")
+    load()
+    assert ev("get('1').favoriteTags.map(t=>t.name)") == ['Travel Ideas','计划']
+    ev("for(let i=1000;i<1030;i++)add(i);scrollTo(0,0)")
+    tool('position')
+    page.locator('.xv-resume').filter(has_text='回到标记').click()
+    wait(250)
+    assert abs(ev("id=>document.getElementById('a'+id).getBoundingClientRect().top",mark['id'])-mark['top'])<3
+    ev("id=>document.getElementById('a'+id).remove()",mark['id'])
+    ev("m=>bx.restoreReadingMark(m)",mark)
+    page.mouse.wheel(0,100)
+    wait(450)
+    assert not ev("bx.restoring()")
+    ev("m=>bx.restoreReadingMark(m)",mark)
+    until("document.getElementById('BetterX-choice-dialog')")
+    choice()
+    assert abs(ev("id=>document.getElementById('a'+id).getBoundingClientRect().top",mark['neighbors'][0])-80)<3
+    print('reading markers, reload, cancellation and nearby fallback passed',flush=True)
+    ev("feed.replaceChildren();scrollTo(0,0);bx.setSettingsPartial({adultSpamKeywords:['hello'],adultSpamCustomRulesEnabled:true});add(55555)")
+    until("document.querySelector('.xv-notice') && a55555.classList.contains('BetterX-adult-spam-hidden')")
+    assert 'hello' in page.locator('.xv-notice').first.inner_text()
+    page.locator('.xv-notice button').first.click()
+    until("!document.querySelector('.xv-notice') && a55555.getClientRects().length")
+    ev("a55555.remove();add(55555);add(55556)")
+    until("document.querySelector('.xv-notice')")
+    assert ev("!!a55555.getClientRects().length && !a55556.getClientRects().length")
+    tool('filter')
+    choice()
+    until("bx.filterIsPaused() && !document.querySelector('.xv-notice')")
+    tool('filter')
+    choice()
+    until("!bx.filterIsPaused() && document.querySelector('.xv-notice')")
+    ev("bx.togglePanel(false)")
+    page.locator('.xv-notice button').last.click()
+    until("s.settings.adultSpamWhitelist.includes('abc') && !document.querySelector('.xv-notice')")
+    print('temporary reveal, pause, resume, trust passed',flush=True)
     ev("bx.togglePanel(true)")
     page.locator('[data-action="set-panel-view"][data-view="settings"]').click()
     assert ev("!!document.querySelector('#BetterX-perf-data')?.textContent")
@@ -175,6 +275,10 @@ def run(browser):
     assert ev("document.querySelector('#BetterX-list-mode option').textContent==='Compact'")
     assert ev("Array.from(document.querySelectorAll('.BetterX-header-actions button')).every(b=>b.getBoundingClientRect().right<=innerWidth)")
     snap('en-toolbar')
+    page.locator('[data-action=xv-search]').click()
+    dialog_snap('mobile-search')
+    assert ev("document.querySelector('.BetterX-dialog').getBoundingClientRect().right<=innerWidth")
+    choice('secondary')
     assert not errors, errors
     context.close()
     print('passed',flush=True)

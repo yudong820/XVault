@@ -15,7 +15,7 @@ const NAMESPACE = 'https://github.com/yudong820/XVault';
 const FIRST_HASH = 'b1855d2ee4054ee6431a767df182fb1c6e2b3e0e12204aee69e6669ae76a194e';
 const ORIGIN = 'https://update.greasyfork.org/scripts/588748/' + encodeURIComponent('更好的 X（BetterX）');
 const MAX = 8 * 1024 * 1024;
-const REV = '6';
+const REV = '7';
 const HEADER_END = '// ==/UserScript==';
 const urls = /^\/\/[ \t]+@(?:downloadURL|updateURL)[ \t]+[^\n]*\n/gmi;
 const normalize = s => s.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
@@ -92,6 +92,11 @@ function validate(text, local) {
       "vaultView: setting('compact'", "'toggle-card':", "'toggle-day':", 'id="BetterX-record-mode"',
       "recordMode: setting('all'", 'const VIEW_DWELL_MS = 800', 'function updateDwell(',
       'qualifiedAt: timestamp', 'manualRead: true', 'confirmPostNavigation();', 'function stopArticleView(',
+      'installReadingMarks();', 'function restoreReadingMark(', 'syncFilterNotice(article, statusId,',
+      'function setFilterPause(', 'function compileVaultQuery(', 'compileVaultQuery.toString()',
+      'function writeFavoriteTags(', 'favoriteTags: normalizeFavoriteTags(raw.favoriteTags)',
+      'installVaultActions(panel);', 'function openRollback(', 'const XV_PRIOR_VERSIONS = [',
+      "const XV_BUILD = '" + version + "';",
       '<span>XVault</span>', "const DB_NAME = 'x_post_vault_db'", 'function isSessionApiUrl(',
       'if (!isSessionApiUrl(url)) throw', 'Copyright (c) 2026 流萤可爱捏']) {
       check(text.includes(fragment), '未找到本地修改，已停止。缺少 ' + fragment);
@@ -109,6 +114,7 @@ function validate(text, local) {
 // 版本及更新地址由工具管理，不参与代码冲突判定。只处理已知的诊断版本位置。
 function setVersion(text, from, to) {
   return text.replace(/^(\/\/[ \t]+@version[ \t]+).+$/m, (_, prefix) => prefix + to)
+    .replace(/^const XV_BUILD = '[0-9.]+';$/m, "const XV_BUILD = '" + to + "';")
     .replaceAll("const report = { version: '" + from + "'", "const report = { version: '" + to + "'")
     .replace(/^[ \t]*scriptVersion: .*$/gm, line => line.replace("'" + from + "'", "'" + to + "'"))
     .replaceAll("debugLog('v" + from + " started')", "debugLog('v" + to + " started')");
@@ -201,7 +207,28 @@ function commit(changes, dir) {
   }
 }
 
-function update(root, { from, preview = false, fetchSource = download, log = console.log } = {}) {
+function findBackup(tool, local, base) {
+  const history = path.join(tool, 'history');
+  const dirs = fs.existsSync(history) ? fs.readdirSync(history, {withFileTypes:true}) : [];
+  for (const dir of dirs.filter(d => d.isDirectory() && /^\d{4}-.*_to_[\d.]+$/.test(d.name))
+    .sort((a,b) => b.name.localeCompare(a.name))) {
+    const folder = path.join(history,dir.name);
+    const manifest = path.join(folder,'restore.json');
+    if (!fs.existsSync(manifest)) continue;
+    const hashes = JSON.parse(read(manifest));
+    if (hashes.result !== digest(local) || hashes.incoming !== digest(base)) continue;
+    const previous = read(path.join(folder,'local.txt')), upstream = read(path.join(folder,'base.txt'));
+    check(hashes.local === digest(previous) && hashes.base === digest(upstream), '备份校验失败，未执行回退。');
+    const v = validate(upstream,false);
+    check(validate(previous,true) === v + '.' + REV && compare(metadata(base),v)>0, '备份版本不匹配。');
+    if (v === '4.5.0') check(digest(upstream)===FIRST_HASH, '原版基准校验失败。');
+    checkPolicy(local,previous);
+    checkPolicy(base,upstream);
+    return { previous, upstream };
+  }
+  throw new Error('没有与当前脚本和基准完全匹配的更新备份。未改动文件。');
+}
+function update(root, { from, preview = false, rollback = false, fetchSource = download, log = console.log } = {}) {
   const script = path.join(root, JS), mirror = path.join(root, TXT), meta = path.join(root, META);
   const tool = path.join(root, TOOL), baseline = path.join(tool, 'upstream.txt');
   const lock = path.join(tool, 'running.lock');
@@ -221,6 +248,22 @@ function update(root, { from, preview = false, fetchSource = download, log = con
     if (v === '4.5.0') check(digest(base) === FIRST_HASH, '原版 4.5.0 基准已变动，请恢复 upstream.txt。');
     check(current === v + '.' + REV, '本地版本和原版基准不匹配，请核对备份。');
     log('当前优化版 ' + current + '，对应原版 ' + v);
+    if (rollback) {
+      check(!preview && !from && (!oldMeta || decode(oldMeta)===metaFile(local)), '请核对回退参数和本地元数据。');
+      const {previous,upstream} = findBackup(tool,local,base);
+      const folder = path.join(tool,'history','before-rollback-' + randomUUID());
+      fs.mkdirSync(folder);
+      fs.writeFileSync(path.join(folder,'local.txt'),oldJS);
+      fs.writeFileSync(path.join(folder,'base.txt'),oldBase);
+      commit([
+        {file:script, text:previous, old:oldJS},
+        {file:mirror, text:previous, old:oldTXT},
+        {file:meta, text:metaFile(previous), old:oldMeta},
+        {file:baseline, text:upstream, old:oldBase}
+      ],folder);
+      log('已回退本地文件至 ' + metadata(previous,true) + '。油猴中的安装未改动。\n回退前备份 ' + folder);
+      return 'restored';
+    }
     log(from ? '读取本地原版文件…' : '正在检查 Greasy Fork 上的 BetterX…');
     const incomingFile = from ? read(from) : null;
     const next = metadata(from ? incomingFile : fetchSource('meta'));
@@ -254,6 +297,9 @@ function update(root, { from, preview = false, fetchSource = download, log = con
     checkPolicy(local, result.text);
     check(version === next + '.' + REV, '合并后的版本号异常。');
     if (preview) { log('试合并通过，没有替换文件。'); return 'preview'; }
+    fs.writeFileSync(path.join(history,'restore.json'),JSON.stringify({
+      result:digest(result.text), incoming:digest(incoming), local:digest(local), base:digest(base)
+    }),{flag:'wx'});
     commit([
       { file: script, text: result.text, old: oldJS },
       { file: meta, text: metaFile(result.text), old: oldMeta },
@@ -271,12 +317,13 @@ if (require.main === module) {
     const args = process.argv.slice(2);
     const preview = args[0] === '--preview';
     if (preview) args.shift();
-    check(!args.length || (args.length === 2 && args[0] === '--from' && args[1]),
-      '用法：node update.cjs [--preview] [--from 原版文件路径]');
-    update(path.dirname(__dirname), { preview, from: args[1] });
+    const rollback = !preview && args.length === 1 && args[0] === '--rollback';
+    check(rollback || !args.length || (args.length === 2 && args[0] === '--from' && args[1]),
+      '用法：node update.cjs [--preview] [--from 原版文件路径] 或 node update.cjs --rollback');
+    update(path.dirname(__dirname), { preview, rollback, from: args[1] });
   } catch (error) {
     console.error('\n更新未完成。' + error.message);
     process.exitCode = 1;
   }
 }
-module.exports = { update, merge, localize, validate, compare, commit, JS, META, TXT, TOOL, REV, metaFile, read, digest };
+module.exports = { update, merge, localize, validate, metadata, compare, commit, JS, META, TXT, TOOL, REV, metaFile, read, digest };

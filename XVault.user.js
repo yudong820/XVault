@@ -5,7 +5,7 @@
 // @name:ja      XVault
 // @name:en      XVault
 // @namespace    https://github.com/yudong820/XVault
-// @version      4.5.0.6
+// @version      4.5.0.7
 // @description  XVault 是一款 X（原 Twitter）增强脚本，支持本地帖子记录、搜索、收藏与备注，并集成广告和黄推过滤、媒体下载、帖子截图下载、帖子通知管理及界面优化等功能。
 // @description:zh-CN XVault 是一款 X（原 Twitter）增强脚本，支持本地帖子记录、搜索、收藏与备注，并集成广告和黄推过滤、媒体下载、帖子截图下载、帖子通知管理及界面优化等功能。
 // @description:zh-TW XVault 是一款 X（原 Twitter）增強腳本，支援本機貼文記錄、搜尋、收藏與備註，並整合廣告與成人引流內容過濾、媒體下載、貼文截圖下載、貼文通知管理及介面最佳化等功能。
@@ -272,7 +272,7 @@ const setting = (defaultValue, validate, control, effects) => Object.freeze({
   default: defaultValue, validate, ...(control ? { control } : {}), ...(effects ? { effects } : {}),
 });
 const bool = (defaultValue, control, effects) => setting(defaultValue, ['boolean'], control, effects);
-const SETTINGS_SCHEMA = Object.freeze({ settingsRevision: setting(39, ['revision']), keywords: setting([], ['keywordRules', 50, 500], null, ['keywords']), excludeKeywords: setting([], ['keywordRules', 50, 500], null, ['keywords']), keywordMode: setting('plain', ['enum', ['plain', 'and']], bind('keywordModeEl', '#BetterX-keyword-mode', 'value'), ['keywords']), filter: setting('all', ['filter']), sourceFilter: setting('all', ['sourceFilter'], bind('sourceSelectEl', '#BetterX-source', 'value')), mediaFilter: setting('all', ['mediaFilter'], bind('mediaSelectEl', '#BetterX-media', 'value')), sortBy: setting('smart', ['enum', ['smart', 'recent_viewed', 'recent_captured', 'first_captured', 'time_asc', 'captures', 'author', 'source']], bind('sortEl', '#BetterX-sort', 'value')), quickFilterOpen: bool(false), vaultView: setting('compact', ['enum', ['compact', 'full']], bind('vaultViewEl', '#BetterX-list-mode', 'value')), recordMode: setting('all', ['enum', ['all', 'viewed', 'opened']], bind('recordModeEl', '#BetterX-record-mode', 'value')), autoCleanDays: setting(0, ['int', 0, 3650]), maxPosts: setting(1000, ['int', 50, 5000]), postLimitWarningDisabled: bool(false), flashMs: setting(3000, ['int', 1000, 60000]), skipSources: setting(['thread'], ['skipSources']), theme: setting('auto', ['enum', ['auto', 'dark', 'light']], bind('themeSelectEl', '#BetterX-theme', 'value'), ['theme']), pageSize: setting(60, ['int', 20, 200]), badgePos: setting(null, ['badgePos'], null, ['badge']), panelWidth: setting(520, ['int', 420, 1200], null, ['panelWidth']), hideAds: bool(false, bind('hideAdsEl', '#BetterX-hideads'), ['ads']), hideNfl: bool(false, bind('hideNflEl', '#BetterX-hide-nfl'), ['nfl', 'dismissWidgets']), hideReposts: bool(false, bind('hideRepostsEl', '#BetterX-hide-reposts'), ['reposts']), hideWhatsHappening: bool(false, bind('hideWhatsHappeningEl', '#BetterX-hide-whatsnew'), ['dismissWidgets']), hideWhoToFollow: bool(false, bind('hideWhoToFollowEl', '#BetterX-hide-who-to-follow'), ['dismissWidgets']), hideMoney: bool(false, bind('hideMoneyEl', '#BetterX-hide-money'), ['dismissWidgets']), hideAdultSpam: bool(false, bind('hideAdultSpamEl', '#BetterX-hide-adult-spam'), ['adultSpam']), adultSpamCustomRulesEnabled: bool(true, bind('adultSpamCustomRulesEl', '#BetterX-adultspam-custom-enabled'), ['adultSpam']), adultSpamLevel: setting('balanced', ['enum', ['conservative', 'balanced']], bind('adultSpamLevelEl', '#BetterX-adultspam-level', 'value'), ['adultSpam']), adultSpamSkipFollowing: bool(true, bind('adultSpamSkipFollowingEl', '#BetterX-adultspam-skip-following'), ['adultSpam']), adultSpamSkipFollowingReposts: bool(false, bind('adultSpamSkipFollowingRepostsEl', '#BetterX-adultspam-skip-following-reposts'), ['adultSpam']), knownFollowedHandles: setting([], ['handles', 5000]), notificationSubscriptions: setting([], ['notifications']), notificationSubscriptionsSyncedAt: setting(0, ['timestamp']), notificationAccounts: setting({}, ['notificationAccounts']), adultSpamKeywords: setting([], ['stringList', 50, 80], null, ['adultSpam']), adultSpamWhitelist: setting([], ['handles', 100], null, ['adultSpam']), layoutEnabled: bool(false, bind('layoutEnabledEl', '#BetterX-layout-enabled'), ['layout']), layoutAutoWidth: bool(true, bind('layoutAutoWidthEl', '#BetterX-layout-auto-width'), ['layout']), timelineWidth: setting(600, ['int', 100, 3000], null, ['layout']), leftbarWidth: setting(275, ['int', 50, 500], null, ['layout']), layoutHideLeftbar: bool(false, bind('layoutHideLeftbarEl', '#BetterX-layout-hide-leftbar'), ['layout']), layoutHideSidebar: bool(false, bind('layoutHideSidebarEl', '#BetterX-layout-hide-sidebar'), ['layout']), layoutFillCenter: bool(false, bind('layoutFillCenterEl', '#BetterX-layout-fill-center'), ['layout']), layoutCleanNavigation: bool(true, bind('layoutCleanNavigationEl', '#BetterX-layout-clean-nav'), ['layout']), layoutHideMessageGrok: bool(true, bind('layoutHideMessageGrokEl', '#BetterX-layout-hide-message'), ['layout']), mediaDownload: bool(true, null, ['mediaDownload']), silentDownload: bool(false, bind('silentDownloadEl', '#BetterX-silent-download'), ['downloadUi']), gifDownloadFormatEnabled: bool(true, bind('gifDownloadFormatEnabledEl', '#BetterX-gif-download-format-enabled')), gifDownloadFormat: setting('mp4', ['enum', ['mp4', 'gif']], bind('gifDownloadFormatEl', '#BetterX-gif-download-format', 'value')), downloadZip: bool(true), downloadAdvancedOpen: bool(false), downloadFileNameTemplate: setting('{用户ID}_{帖子ID}', ['trimmedStringDefault', 180]), downloadZipNameTemplate: setting('{用户ID}_{帖子ID}', ['trimmedStringDefault', 180]), downloadNameRegex: setting('', ['safeRegex']), downloadNameReplacement: setting('', ['string', 180]), trackDownloadedPosts: bool(true), downloadedPostIds: setting([], ['downloadedIds']), bypassAgeRestriction: bool(false, bind('bypassAgeEl', '#BetterX-bypassage'), ['ageBypass']), restoreMediaGrid: bool(false, bind('restoreMediaGridEl', '#BetterX-restore-media-grid'), ['mediaGrid']), firefoxCompatibility: bool(false, null, ['firefoxCompatibility']), firefoxCompatibilityPrompted: bool(false), useMobileBadgeOnDesktop: bool(false, bind('useMobileBadgeOnDesktopEl', '#BetterX-desktop-mobile-badge'), ['badge']), hideAppBadge: setting(false, ['hideAppBadge'], null, ['badge']), useMobileBadgeHandle: setting(false, ['mobileBadgeHandle'], null, ['badge']), mobileBadgeHandleTop: setting(null, ['mobileBadgeTop']), profileDefaultViewEnabled: bool(true, bind('profileDefaultViewEnabledEl', '#BetterX-profile-default-view-enabled')), profileDefaultView: setting('posts', ['enum', PROFILE_DEFAULT_VIEW_OPTIONS], bind('profileDefaultViewEl', '#BetterX-profile-default-view', 'value')), profilePostSortEnabled: bool(true, bind('profilePostSortEnabledEl', '#BetterX-profile-post-sort-enabled')), profilePostSort: setting('recent', ['enum', PROFILE_POST_SORT_OPTIONS], bind('profilePostSortEl', '#BetterX-profile-post-sort', 'value')), autoExpandPostText: bool(false, bind('autoExpandPostTextEl', '#BetterX-auto-expand-post-text'), ['autoExpand']), authorLinksEnabled: bool(false, bind('authorLinksEnabledEl', '#BetterX-author-links-enabled'), ['authorLinks']), postViewCountsEnabled: bool(false, bind('postViewCountsEnabledEl', '#BetterX-post-view-counts-enabled'), ['postViewCounts']), downloadTimeout: setting(360000, ['int', 5000, 600000]), downloadConcurrency: setting(2, ['int', DOWNLOAD_MIN_CONCURRENCY, DOWNLOAD_MAX_CONCURRENCY]), });
+const SETTINGS_SCHEMA = Object.freeze({ settingsRevision: setting(39, ['revision']), keywords: setting([], ['keywordRules', 50, 500], null, ['keywords']), excludeKeywords: setting([], ['keywordRules', 50, 500], null, ['keywords']), keywordMode: setting('plain', ['enum', ['plain', 'and']], bind('keywordModeEl', '#BetterX-keyword-mode', 'value'), ['keywords']), filter: setting('all', ['filter']), sourceFilter: setting('all', ['sourceFilter'], bind('sourceSelectEl', '#BetterX-source', 'value')), mediaFilter: setting('all', ['mediaFilter'], bind('mediaSelectEl', '#BetterX-media', 'value')), sortBy: setting('smart', ['enum', ['smart', 'recent_viewed', 'recent_captured', 'first_captured', 'time_asc', 'captures', 'author', 'source']], bind('sortEl', '#BetterX-sort', 'value')), quickFilterOpen: bool(false), vaultView: setting('compact', ['enum', ['compact', 'full']], bind('vaultViewEl', '#BetterX-list-mode', 'value')), recordMode: setting('all', ['enum', ['all', 'viewed', 'opened']], bind('recordModeEl', '#BetterX-record-mode', 'value')), autoCleanDays: setting(0, ['int', 0, 3650]), maxPosts: setting(1000, ['int', 50, 5000]), postLimitWarningDisabled: bool(false), flashMs: setting(3000, ['int', 1000, 60000]), skipSources: setting(['thread'], ['skipSources']), theme: setting('auto', ['enum', ['auto', 'dark', 'light']], bind('themeSelectEl', '#BetterX-theme', 'value'), ['theme']), pageSize: setting(60, ['int', 20, 200]), badgePos: setting(null, ['badgePos'], null, ['badge']), panelWidth: setting(520, ['int', 420, 1200], null, ['panelWidth']), hideAds: bool(false, bind('hideAdsEl', '#BetterX-hideads'), ['ads']), hideNfl: bool(false, bind('hideNflEl', '#BetterX-hide-nfl'), ['nfl', 'dismissWidgets']), hideReposts: bool(false, bind('hideRepostsEl', '#BetterX-hide-reposts'), ['reposts']), hideWhatsHappening: bool(false, bind('hideWhatsHappeningEl', '#BetterX-hide-whatsnew'), ['dismissWidgets']), hideWhoToFollow: bool(false, bind('hideWhoToFollowEl', '#BetterX-hide-who-to-follow'), ['dismissWidgets']), hideMoney: bool(false, bind('hideMoneyEl', '#BetterX-hide-money'), ['dismissWidgets']), filterNotices: bool(true, null, ['adultSpam']), hideAdultSpam: bool(false, bind('hideAdultSpamEl', '#BetterX-hide-adult-spam'), ['adultSpam']), adultSpamCustomRulesEnabled: bool(true, bind('adultSpamCustomRulesEl', '#BetterX-adultspam-custom-enabled'), ['adultSpam']), adultSpamLevel: setting('balanced', ['enum', ['conservative', 'balanced']], bind('adultSpamLevelEl', '#BetterX-adultspam-level', 'value'), ['adultSpam']), adultSpamSkipFollowing: bool(true, bind('adultSpamSkipFollowingEl', '#BetterX-adultspam-skip-following'), ['adultSpam']), adultSpamSkipFollowingReposts: bool(false, bind('adultSpamSkipFollowingRepostsEl', '#BetterX-adultspam-skip-following-reposts'), ['adultSpam']), knownFollowedHandles: setting([], ['handles', 5000]), notificationSubscriptions: setting([], ['notifications']), notificationSubscriptionsSyncedAt: setting(0, ['timestamp']), notificationAccounts: setting({}, ['notificationAccounts']), adultSpamKeywords: setting([], ['stringList', 50, 80], null, ['adultSpam']), adultSpamWhitelist: setting([], ['handles', 100], null, ['adultSpam']), layoutEnabled: bool(false, bind('layoutEnabledEl', '#BetterX-layout-enabled'), ['layout']), layoutAutoWidth: bool(true, bind('layoutAutoWidthEl', '#BetterX-layout-auto-width'), ['layout']), timelineWidth: setting(600, ['int', 100, 3000], null, ['layout']), leftbarWidth: setting(275, ['int', 50, 500], null, ['layout']), layoutHideLeftbar: bool(false, bind('layoutHideLeftbarEl', '#BetterX-layout-hide-leftbar'), ['layout']), layoutHideSidebar: bool(false, bind('layoutHideSidebarEl', '#BetterX-layout-hide-sidebar'), ['layout']), layoutFillCenter: bool(false, bind('layoutFillCenterEl', '#BetterX-layout-fill-center'), ['layout']), layoutCleanNavigation: bool(true, bind('layoutCleanNavigationEl', '#BetterX-layout-clean-nav'), ['layout']), layoutHideMessageGrok: bool(true, bind('layoutHideMessageGrokEl', '#BetterX-layout-hide-message'), ['layout']), mediaDownload: bool(true, null, ['mediaDownload']), silentDownload: bool(false, bind('silentDownloadEl', '#BetterX-silent-download'), ['downloadUi']), gifDownloadFormatEnabled: bool(true, bind('gifDownloadFormatEnabledEl', '#BetterX-gif-download-format-enabled')), gifDownloadFormat: setting('mp4', ['enum', ['mp4', 'gif']], bind('gifDownloadFormatEl', '#BetterX-gif-download-format', 'value')), downloadZip: bool(true), downloadAdvancedOpen: bool(false), downloadFileNameTemplate: setting('{用户ID}_{帖子ID}', ['trimmedStringDefault', 180]), downloadZipNameTemplate: setting('{用户ID}_{帖子ID}', ['trimmedStringDefault', 180]), downloadNameRegex: setting('', ['safeRegex']), downloadNameReplacement: setting('', ['string', 180]), trackDownloadedPosts: bool(true), downloadedPostIds: setting([], ['downloadedIds']), bypassAgeRestriction: bool(false, bind('bypassAgeEl', '#BetterX-bypassage'), ['ageBypass']), restoreMediaGrid: bool(false, bind('restoreMediaGridEl', '#BetterX-restore-media-grid'), ['mediaGrid']), firefoxCompatibility: bool(false, null, ['firefoxCompatibility']), firefoxCompatibilityPrompted: bool(false), useMobileBadgeOnDesktop: bool(false, bind('useMobileBadgeOnDesktopEl', '#BetterX-desktop-mobile-badge'), ['badge']), hideAppBadge: setting(false, ['hideAppBadge'], null, ['badge']), useMobileBadgeHandle: setting(false, ['mobileBadgeHandle'], null, ['badge']), mobileBadgeHandleTop: setting(null, ['mobileBadgeTop']), profileDefaultViewEnabled: bool(true, bind('profileDefaultViewEnabledEl', '#BetterX-profile-default-view-enabled')), profileDefaultView: setting('posts', ['enum', PROFILE_DEFAULT_VIEW_OPTIONS], bind('profileDefaultViewEl', '#BetterX-profile-default-view', 'value')), profilePostSortEnabled: bool(true, bind('profilePostSortEnabledEl', '#BetterX-profile-post-sort-enabled')), profilePostSort: setting('recent', ['enum', PROFILE_POST_SORT_OPTIONS], bind('profilePostSortEl', '#BetterX-profile-post-sort', 'value')), autoExpandPostText: bool(false, bind('autoExpandPostTextEl', '#BetterX-auto-expand-post-text'), ['autoExpand']), authorLinksEnabled: bool(false, bind('authorLinksEnabledEl', '#BetterX-author-links-enabled'), ['authorLinks']), postViewCountsEnabled: bool(false, bind('postViewCountsEnabledEl', '#BetterX-post-view-counts-enabled'), ['postViewCounts']), downloadTimeout: setting(360000, ['int', 5000, 600000]), downloadConcurrency: setting(2, ['int', DOWNLOAD_MIN_CONCURRENCY, DOWNLOAD_MAX_CONCURRENCY]), });
 const DEFAULT_SETTINGS = Object.freeze(Object.fromEntries(
   Object.entries(SETTINGS_SCHEMA).map(([key, definition]) => [key, definition.default])
 ));
@@ -1712,6 +1712,7 @@ async function dbPutPost(post, options) {
           pinned: !!current.pinned,
           clicked: !!current.clicked,
           flashLost: !!(current.flashLost || post.flashLost),
+          favoriteTags: normalizeFavoriteTags(current.favoriteTags),
           manualRead: !!(current.manualRead || post.manualRead),
           qualifiedAt: Math.max(current.qualifiedAt || 0, post.qualifiedAt || 0),
           note: typeof current.note === 'string' ? current.note : (post.note || ''),
@@ -1788,6 +1789,7 @@ function mergeImportedPost(existing, imported) {
     favorite: existing.favorite || imported.favorite,
     pinned: existing.pinned || imported.pinned,
     clicked: existing.clicked || imported.clicked,
+    favoriteTags: normalizeFavoriteTags([...normalizeFavoriteTags(existing.favoriteTags), ...normalizeFavoriteTags(imported.favoriteTags)]),
     manualRead: !!(existing.manualRead || imported.manualRead),
     qualifiedAt: Math.max(existing.qualifiedAt || 0, imported.qualifiedAt || 0),
     flashLost: existing.flashLost || imported.flashLost,
@@ -2201,6 +2203,7 @@ function buildQuickFilterStateText() {
   const mediaLabel = MEDIA_FILTERS.find((item) => item.key === mediaKey)?.label || '全部媒体';
   const sortKey = state.settings.sortBy || DEFAULT_SETTINGS.sortBy;
   const sortLabel = SORT_LABELS[sortKey] || SORT_LABELS.smart;
+  if (state.searchQuery) return xv('搜索','搜尋','検索','Search') + ' · ' + state.searchQuery;
   return `(当前选择：${filterLabel} · ${sourceLabel} · ${mediaLabel} · ${sortLabel})`;
 }
 function updateQuickFilterHeader() {
@@ -2247,6 +2250,201 @@ function passesMediaFilter(p) {
     default: return true;
   }
 }
+// XVault controls. The original toolbar remains collapsed until the user opens it.
+function xv(cn, tw, ja, en) {
+  return UI_LANGUAGE === 'en' ? en : UI_LANGUAGE === 'ja' ? ja : UI_LANGUAGE === 'zh-TW' ? tw : cn;
+}
+function installVaultActions(panel) {
+  const row = document.createElement('div');
+  row.className = 'xv-tools';
+  const actions = [
+    ['xv-position', xv('阅读位置','閱讀位置','読書位置','Reading position')],
+    ['xv-filter', xv('内容过滤','內容過濾','フィルター','Filters')],
+    ['xv-search', xv('组合搜索','組合搜尋','詳細検索','Advanced search')],
+    ['xv-batch', xv('收藏标签','收藏標籤','お気に入りタグ','Favorite tags')]
+  ];
+  for (const [action, title] of actions) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'BetterX-btn';
+    button.dataset.action = action;
+    button.textContent = title;
+    row.append(button);
+  }
+  state.vaultToolbarEl.querySelector('summary').after(row);
+  const rollback = document.createElement('button');
+  rollback.className = 'BetterX-menu-item';
+  rollback.dataset.action = 'xv-rollback';
+  rollback.textContent = '↶  ' + xv('版本回退','版本回退','前のバージョン','Rollback');
+  state.menuEl.prepend(rollback);
+  state.searchEl.maxLength = 500;
+  state.searchEl.placeholder = 'from:alice  since:2026-01-01  has:video';
+}
+function xvDialog(title, bodyHtml, primaryText, onPrimary, other = {}) {
+  let box;
+  showBetterXDialog({title, bodyHtml, primaryText, showCloseIcon:true,
+    onPrimary: () => onPrimary(box), ...other});
+  box = document.querySelector('#BetterX-choice-dialog .BetterX-dialog-body');
+  box.classList.add('xv-form');
+  return box;
+}
+const tagPalette = ['#1975c6','#008677','#9b55bf','#ba4a60','#ae6514','#607488'];
+function normalizeFavoriteTags(tags) {
+  const seen = new Set(), result = [];
+  if (!Array.isArray(tags)) return result;
+  for (const t of tags.slice(0,100)) {
+    const name = (typeof t?.name === 'string' ? t.name : '').replace(/["\r\n,，]/g,' ').trim().slice(0,32).trim();
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    result.push({name, color:tagPalette.includes(t.color) ? t.color : tagPalette[0]});
+    if (result.length >= 24) break;
+  }
+  return result;
+}
+function tagChip(tag) {
+  const name = escapeHtml(tag.name);
+  return `<span class="xv-tag" style="--label:${tagPalette.includes(tag.color) ? tag.color : tagPalette[0]}" title="${name}">${name}</span>`;
+}
+function favoriteCatalog() {
+  const map = new Map();
+  for (const p of state.posts) if (p.favorite) for (const t of p.favoriteTags || []) {
+    const key = t.name.toLowerCase();
+    if (!map.has(key)) map.set(key, {...t, count:0});
+    map.get(key).count++;
+  }
+  return [...map.values()].sort((a,b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+function tagOptions() {
+  return favoriteCatalog().map(t => `<option value="tag:${escapeHtml(t.name)}">${escapeHtml(t.name)} · ${t.count}</option>`).join('');
+}
+function runVaultQuery(q) {
+  if (q.trim().length > 500) return showToast(xv('查询请限制在 500 字以内','查詢上限 500 字','500文字まで','Limit the query to 500 characters'));
+  state.searchEl.value = state.searchQuery = q.trim();
+  state.vaultToolbarEl.open = true;
+  setSettingsPartial({quickFilterOpen:true});
+}
+function openVaultQuery() {
+  const box = xvDialog(xv('组合搜索','組合搜尋','詳細検索','Advanced search'), `
+    <label>${xv('关键词或查询语句','關鍵詞或查詢','キーワード・検索式','Keywords or query')}
+      <input id="xv-query" class="BetterX-input" maxlength="500" placeholder='from:alice has:video -is:opened'></label>
+    <div class="xv-pair"><label>${xv('作者账号','作者帳號','アカウント','Author')}
+      <input id="xv-from" class="BetterX-input" placeholder="@alice" maxlength="16"></label>
+      <label>${xv('包含内容','包含內容','種類','Contains')}<select id="xv-has" class="BetterX-select">
+      <option value="">${uiText('全部')}</option><option value="image">${uiText('图片')}</option>
+      <option value="video">${uiText('视频')}</option><option value="note">${uiText('备注')}</option></select></label></div>
+    <div class="xv-pair"><label>${xv('抓取日期起','擷取日期起','取得開始日','Captured since')}<input id="xv-since" class="BetterX-input" type="date"></label>
+      <label>${xv('截止日期（不含）','截止日期（不含）','終了日（含まず）','Before (exclusive)')}<input id="xv-until" class="BetterX-input" type="date"></label></div>
+    <label>${xv('收藏标签','收藏標籤','タグ','Favorite tag')}<select class="BetterX-select" id="xv-tag-filter">
+      <option value="">${uiText('全部')}</option><option value=":">${xv('待整理','待整理','未分類','Untagged')}</option>${tagOptions()}</select></label>
+    <small>${xv('各条件同时满足，并叠加快速筛选。双引号匹配短语，减号排除。','條件同時生效，雙引號搜尋片語，減號排除。','条件は AND。引用符でフレーズ、マイナスで除外。','All terms and quick filters apply. Quote phrases, use - to exclude.')}<br>is:favorite · is:unread · -has:image · tag:"Travel"</small>`,
+    xv('搜索','搜尋','検索','Search'), b => {
+      const field = key => b.querySelector('#xv-' + key).value.trim();
+      const parts = [field('query')];
+      for (const k of ['from','since','until','has']) if (field(k)) parts.push(k + ':' + field(k));
+      const tag = field('tag-filter');
+      if (tag) parts.push(tag === ':' ? 'is:untagged' : 'tag:"' + tag.slice(4) + '"');
+      runVaultQuery(parts.join(' '));
+    }, {tertiaryText:xv('清空搜索','清空搜尋','検索を消去','Clear search'), onTertiary:()=>runVaultQuery('')});
+  box.querySelector('#xv-query').value = state.searchQuery || '';
+  const submit = box.parentNode.querySelector('[data-dialog-choice="primary"]');
+  box.oninput = () => {
+    const from = box.querySelector('#xv-from').value.trim(), start = box.querySelector('#xv-since').value;
+    const end = box.querySelector('#xv-until').value;
+    submit.disabled = !!((from && !/^@?[\w]{1,15}$/.test(from)) || (end && start && end <= start));
+  };
+  box.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit.click(); } };
+}
+// Read each post again inside one transaction so batch labeling does not overwrite newer notes.
+async function writeFavoriteTags(ids, transform, batch) {
+  const saved = [];
+  let full = 0;
+  const failures = state.dbWriteFailureVersion;
+  await queueDbWrite(async () => {
+    await dbWrite(POSTS_STORE, store => {
+      for (const id of ids) {
+        const req = store.get(id);
+        req.onsuccess = () => {
+          const post = req.result;
+          if (!post || (batch && !post.favorite)) return;
+          const wanted = transform(normalizeFavoriteTags(post.favoriteTags));
+          if (new Set(wanted.map(t=>t.name.toLowerCase())).size > 24) { full++; return; }
+          const favoriteTags = normalizeFavoriteTags(wanted);
+          const item = {...post, favorite:true, favoriteTags};
+          store.put(item);
+          saved.push(item);
+        };
+      }
+    });
+    for (const item of saved) {
+      const i = getPostIndexById(item.id);
+      if (i >= 0) state.posts[i] = {...state.posts[i],favorite:true,favoriteTags:item.favoriteTags};
+    }
+    publishCrossTabChange('posts-reload');
+    refreshUI({keepScroll:true});
+  });
+  const ok = failures === state.dbWriteFailureVersion && saved.length;
+  if (full) return showToast(xv('已跳过超出 24 个标签的收藏','已略過超出上限的收藏','上限超過でスキップ','Skipped over tag limit') + ' · ' + full);
+  showToast(ok ? xv('已更新收藏','已更新收藏','更新済み','Updated favorites') + ' · ' + saved.length
+    : xv('未保存，请刷新重试','未儲存，請重新整理','保存できませんでした','Could not save. Please refresh.'));
+}
+function editFavoriteTags(id) {
+  const batch = !id, post = id && getPostById(id);
+  const ids = batch ? filterPosts(state.posts).filter(p => p.favorite).map(p=>p.id) : [id];
+  const catalog = favoriteCatalog();
+  const box = xvDialog(batch ? xv('批量整理收藏','批次整理收藏','一括編集','Organize favorites') : xv('收藏标签','收藏標籤','タグ','Favorite tags'), `
+    <small>${batch ? xv('仅处理当前筛选中的收藏','僅套用至篩選中的收藏','絞り込んだお気に入り','Matching favorites only') + ' · ' + ids.length
+      : xv('保存会同时收藏此帖。移除全部标签可留空。','儲存時加入收藏，可留空。','保存するとお気に入りに追加されます。','Saving also favorites this post. Leave blank for no tags.')}</small>
+    ${batch ? `<select id="xv-tag-op" class="BetterX-select">
+      <option value="add">${xv('添加或更新颜色','新增或更新顏色','追加・色変更','Add or recolor')}</option>
+      <option value="remove">${xv('移除指定标签','移除指定標籤','タグを削除','Remove selected tags')}</option></select>` : ''}
+    <label>${xv('标签名（逗号分隔，最多 24 个，每个 32 字）','標籤名，以逗號分隔','カンマ区切り','Comma-separated tags')}
+      <input class="BetterX-input" id="xv-labels" maxlength="820" placeholder="Travel, Design"></label>
+    <div class="xv-colors">${tagPalette.map((c,i)=>`<button type="button" aria-label="${i+1}" aria-pressed="${!i}" style="background:${c}" data-color="${c}"></button>`).join('')}</div>
+    <div class="xv-catalog"></div>`, uiText('保存'), b => {
+      const picked = readNames();
+      const removing = batch && b.querySelector('#xv-tag-op').value === 'remove';
+      const keys = new Set(picked.map(t=>t.name.toLowerCase()));
+      writeFavoriteTags(ids, old => {
+        if (!batch) return picked;
+        if (removing) return old.filter(t=>!keys.has(t.name.toLowerCase()));
+        const updated = old.map(t=>color && keys.has(t.name.toLowerCase()) ? {...t,color} : t);
+        return [...updated,...picked];
+      }, batch);
+    }, batch ? {tertiaryText:xv('待整理','待整理','未分類','Untagged'),onTertiary:()=>runVaultQuery('is:untagged')} : {});
+  const input = box.querySelector('#xv-labels');
+  const current = post?.favoriteTags || [];
+  input.value = current.map(t=>t.name).join(', ');
+  let color = null;
+  if (current.length) box.querySelectorAll('[data-color]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(current.every(t=>t.color===button.dataset.color)));
+  });
+  const colors = new Map([...catalog,...current].map(t=>[t.name.toLowerCase(),t.color]));
+  const readNames = () => normalizeFavoriteTags(input.value.split(/[,，]/).map(name=>({
+    name, color:color || colors.get(name.trim().toLowerCase())
+  })));
+  const submit = box.parentNode.querySelector('[data-dialog-choice="primary"]');
+  input.oninput = () => {
+    const names = input.value.split(/[,，]/).map(n=>n.trim()).filter(Boolean);
+    submit.disabled = !ids.length || (batch && !readNames().length) || names.length > 24 || names.some(n=>n.length>32 || n.includes('"'));
+  };
+  input.oninput();
+  box.querySelectorAll('[data-color]').forEach(button => button.onclick = () => {
+    color = button.dataset.color;
+    box.querySelectorAll('[data-color]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  });
+  const list = box.querySelector('.xv-catalog');
+  for (const tag of catalog) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.innerHTML = tagChip(tag);
+    button.onclick = () => {
+      const tags = readNames(), has = tags.some(t=>t.name.toLowerCase()===tag.name.toLowerCase());
+      input.value = (has ? tags.filter(t=>t.name.toLowerCase()!==tag.name.toLowerCase()) : [...tags,tag]).map(t=>t.name).join(', ');
+      input.oninput();
+    };
+    list.append(button);
+  }
+}
 function filterPosts(posts) {
   return orderPosts(filterCandidates(posts), (state.searchQuery || '').trim().toLowerCase(), state.settings.sortBy || 'smart');
 }
@@ -2272,15 +2470,45 @@ function filterCandidates(posts) {
   }
   return result;
 }
+// Pure functions shared with the search worker. Quoted terms are literal, terms combine with AND.
+function compileVaultQuery(query) {
+  const tokens = query.match(/(?:[^\s"]+|"[^"]*"?)+/gu) || [];
+  const rules = tokens.map(token => {
+    const negated = token.startsWith('-') && token.length > 1;
+    if (negated) token = token.slice(1);
+    const field = /^(from|since|until|has|is|tag):(.+)$/iu.exec(token);
+    const value = (field ? field[2] : token).replaceAll('"','').trim().toLowerCase();
+    const key = field?.[1].toLowerCase();
+    let matches;
+    if (key === 'from') {
+      const handle = value.replace(/^@/, '');
+      matches = p => !!handle && (p.username || '').toLowerCase().replace(/^@/,'') === handle;
+    } else if (key === 'since' || key === 'until') {
+      const time = new Date(value + 'T00:00:00');
+      const valid = /^\d{4}-\d\d-\d\d$/.test(value) && Number.isFinite(+time)
+        && time.getDate() === Number(value.slice(-2));
+      if (!valid) return () => false;
+      const stamp = +time;
+      matches = key === 'since' ? p => p.lastCapturedAt >= stamp : p => p.lastCapturedAt < stamp;
+    } else if (key === 'tag') {
+      matches = p => p.favorite && p.favoriteTags?.some(t => t.name.toLowerCase() === value);
+    } else if (key === 'has') {
+      matches = ({__proto__:null, image:p=>p.hasImage, video:p=>p.hasVideo, media:p=>p.hasImage || p.hasVideo,
+        note:p=>p.note?.trim(), text:p=>p.text?.trim()})[value];
+    } else if (key === 'is') {
+      matches = ({__proto__:null, favorite:p=>p.favorite, pinned:p=>p.pinned, opened:p=>p.clicked, viewed:p=>p.qualifiedAt,
+        unread:p=>!p.clicked && !p.qualifiedAt && !p.manualRead, untagged:p=>p.favorite && !p.favoriteTags?.length,
+        flash:p=>p.flashLost && !p.clicked})[value];
+    } else {
+      matches = p => [p.displayName,p.username,p.text,p.note].some(text => (text || '').toLowerCase().includes(value));
+    }
+    if (typeof matches !== 'function') return () => false;
+    return negated ? p => !matches(p) : matches;
+  });
+  return post => rules.every(rule => rule(post));
+}
 function orderPosts(result, q, sortBy) {
-  if (q) {
-    result = result.filter((p) =>
-      (p.displayName || '').toLowerCase().includes(q) ||
-      (p.username    || '').toLowerCase().includes(q) ||
-      (p.text        || '').toLowerCase().includes(q) ||
-      (p.note        || '').toLowerCase().includes(q)
-    );
-  }
+  if (q) result = result.filter(compileVaultQuery(q));
   result.sort((a, b) => {
     if (sortBy === 'recent_viewed') {
       return (b.lastViewedAt || b.lastCapturedAt || 0) - (a.lastViewedAt || a.lastCapturedAt || 0);
@@ -2309,6 +2537,7 @@ function renderMetaTags(post) {
   const tags = [];
   if (post.pinned) tags.push(uiHtml`<span class="BetterX-tag pin">📌 置顶</span>`);
   if (post.favorite) tags.push(uiHtml`<span class="BetterX-tag fav">★ 已收藏</span>`);
+  if (post.favorite) for (const tag of post.favoriteTags || []) tags.push(tagChip(tag));
   if (post.flashLost && !post.clicked) tags.push(uiHtml`<span class="BetterX-tag flash" title="短暂可见后离开页面，不代表原帖已删除。">⚡ 快速消失</span>`);
   if (post.clicked) tags.push(uiHtml`<span class="BetterX-tag opened">👁 已打开</span>`);
   if (post.qualifiedAt) tags.push(uiHtml`<span class="BetterX-tag">看过</span>`);
@@ -2390,6 +2619,7 @@ function renderPostItem(post) {
             <button class="BetterX-btn" data-action="copy" data-id="${escapeHtml(post.id)}">复制链接</button>
             <button class="BetterX-btn" data-action="pin" data-id="${escapeHtml(post.id)}">${uiText(post.pinned ? '取消置顶' : '置顶')}</button>
             <button class="BetterX-btn" data-action="fav" data-id="${escapeHtml(post.id)}">${uiText(post.favorite ? '取消收藏' : '收藏')}</button>
+            <button type="button" class="BetterX-btn" data-action="xv-tag" data-id="${escapeHtml(post.id)}">${xv('标签','標籤','タグ','Tags')}</button>
             <button class="BetterX-btn danger" data-action="delete" data-id="${escapeHtml(post.id)}">删</button>
           </div>
         </div>
@@ -2453,6 +2683,7 @@ function renderCompactPost(post, ts) {
     ${avatar}<span class="BetterX-brief">
       <span class="BetterX-brief-top"><b>${escapeHtml(name)}</b>
         ${badges.filter(([show]) => show).map(([,label,cls]) => `<span class="BetterX-mini ${cls}">${uiText(label)}</span>`).join('')}
+        ${post.favorite && post.favoriteTags?.length ? tagChip(post.favoriteTags[0]) : ''}
         <span class="BetterX-brief-state">${uiText(status)}</span>
         <time title="${escapeHtml(formatTime(ts))}">${vaultClock.format(ts)}</time>
       </span>
@@ -2746,6 +2977,7 @@ function updateVaultSection(element, html) {
 function refreshVaultToolbar() {
   if (!state.vaultToolbarEl.open) return;
   state.panelEl.querySelector('#BetterX-record-thread').checked = !state.settings.skipSources.includes('thread');
+  refreshFilterButton();
   if (state.summaryEl) updateVaultSection(state.summaryEl, buildSummaryHtml());
   if (state.filterBarEl) updateVaultSection(state.filterBarEl, buildFilterHtml());
   if (state.sourceSelectEl) updateVaultSection(state.sourceSelectEl, buildSourceOptionsHtml());
@@ -2765,7 +2997,7 @@ function stopVaultSearch() {
   perfStats.worker = false;
 }
 function createVaultWorker() {
-  const source = orderPosts.toString() + `
+  const source = compileVaultQuery.toString() + '\n' + orderPosts.toString() + `
     const cache = new Map();
     onmessage = ({ data: { seq, changed, removed, ids, q, sort } }) => {
       for (const id of removed) cache.delete(id);
@@ -2803,9 +3035,9 @@ function refreshVaultUI(opts) {
       cache.set(p.id, p);
       if (s.cache.get(p.id) === p) continue;
       const {id, displayName, username, text, note, lastCapturedAt, firstCapturedAt, lastViewedAt,
-        favorite, pinned, flashLost, sourceLabel, capturedCount} = p;
+        favoriteTags, hasImage, hasVideo, clicked, qualifiedAt, manualRead, favorite, pinned, flashLost, sourceLabel, capturedCount} = p;
       changed.push({id, displayName, username, text, note, lastCapturedAt, firstCapturedAt, lastViewedAt,
-        favorite, pinned, flashLost, sourceLabel, capturedCount});
+        favoriteTags, hasImage, hasVideo, clicked, qualifiedAt, manualRead, favorite, pinned, flashLost, sourceLabel, capturedCount});
     }
     for (const id of s.cache.keys()) if (!cache.has(id)) removed.push(id);
     s.cache = cache;
@@ -2994,7 +3226,7 @@ async function persistSettings(changedKeys, settingsSnapshot) {
   if (persisted !== sanitized) writeSettingsMirror(persisted);
 }
 function resetPaging() { state.foldedDays.clear(); }
-const SETTINGS_EFFECT_ORDER = [ 'keywords', 'adultSpam', 'layout', 'theme', 'ads', 'nfl', 'reposts', 'dismissWidgets', 'mediaDownload', 'downloadUi', 'ageBypass', 'mediaGrid', 'autoExpand', 'authorLinks', 'postViewCounts', 'firefoxCompatibility', 'badge', 'panelWidth', ]; const SETTINGS_EFFECT_HANDLERS = { keywords() { bumpKeywordCache(); }, adultSpam() { adultSpamRulesVersion++; adultSpamCache = new WeakMap(); applyAdultSpamFiltering(); }, layout() { applyLayoutEnhancements(); }, theme() { applyTheme(); }, ads() { applyAdHiding(); }, nfl() { applyNflHiding(); }, reposts() { applyRepostHiding(); }, dismissWidgets() { applyDismissWidgetHiding(); }, mediaDownload() { applyMediaDownload(); }, downloadUi() { scheduleDownloadUiRefresh(); }, ageBypass() { applyAgeBypass(); }, mediaGrid() { applyMediaGridLayout(); }, autoExpand(nextPartial) { if (nextPartial.autoExpandPostText) expandPostShowMore(document); }, authorLinks: refreshAuthorLinks, postViewCounts: applyPostViewCounts, firefoxCompatibility(nextPartial) { if (!IS_FIREFOX) return; state.settings.firefoxCompatibilityPrompted = true; writeFirefoxCompatibilityMode(nextPartial.firefoxCompatibility ? 'compat' : 'normal'); }, badge() { repositionBadge(); }, panelWidth() { updatePanelPlacement(); }, };
+const SETTINGS_EFFECT_ORDER = [ 'keywords', 'adultSpam', 'layout', 'theme', 'ads', 'nfl', 'reposts', 'dismissWidgets', 'mediaDownload', 'downloadUi', 'ageBypass', 'mediaGrid', 'autoExpand', 'authorLinks', 'postViewCounts', 'firefoxCompatibility', 'badge', 'panelWidth', ]; const SETTINGS_EFFECT_HANDLERS = { keywords() { bumpKeywordCache(); }, adultSpam() { revealedPostIds.clear(); adultSpamRulesVersion++; adultSpamCache = new WeakMap(); applyAdultSpamFiltering(); }, layout() { applyLayoutEnhancements(); }, theme() { applyTheme(); }, ads() { applyAdHiding(); }, nfl() { applyNflHiding(); }, reposts() { applyRepostHiding(); }, dismissWidgets() { applyDismissWidgetHiding(); }, mediaDownload() { applyMediaDownload(); }, downloadUi() { scheduleDownloadUiRefresh(); }, ageBypass() { applyAgeBypass(); }, mediaGrid() { applyMediaGridLayout(); }, autoExpand(nextPartial) { if (nextPartial.autoExpandPostText) expandPostShowMore(document); }, authorLinks: refreshAuthorLinks, postViewCounts: applyPostViewCounts, firefoxCompatibility(nextPartial) { if (!IS_FIREFOX) return; state.settings.firefoxCompatibilityPrompted = true; writeFirefoxCompatibilityMode(nextPartial.firefoxCompatibility ? 'compat' : 'normal'); }, badge() { repositionBadge(); }, panelWidth() { updatePanelPlacement(); }, };
 function runSettingsEffects(nextPartial) {
   if ('recordMode' in nextPartial || 'skipSources' in nextPartial) {
     pendingOpen = null;
@@ -7364,7 +7596,7 @@ function screenshotBackground(article) {
 async function capturePostScreenshot(article, expectedId) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45000);
-  const report = { version: '4.5.0.6', startedAt: new Date().toISOString(), browser: navigator.userAgent,
+  const report = { version: '4.5.0.7', startedAt: new Date().toISOString(), browser: navigator.userAgent,
     resources: [], videoPosters: 0, ok: false };
   lastScreenshotReport = report;
   const context = { signal: controller.signal, report, assets: new Map(), jobs: [], references: new Set(), definitions: new Set(), nodes: 0, bytes: 0, encodedBytes: 0 };
@@ -7891,6 +8123,20 @@ function showToast(msg, duration) {
   const timeoutMs = duration === undefined ? 2600 : Math.max(0, Number(duration) || 0);
   if (timeoutMs > 0) xvToastTimer = setTimeout(() => t.classList.remove('show'), timeoutMs);
 }
+const XV_BUILD = '4.5.0.7';
+const XV_PRIOR_VERSIONS = ["4.5.0.6"];
+function openRollback() {
+  const root = 'https://raw.githubusercontent.com/yudong820/XVault/';
+  const open = path => window.open(root + path, '_blank', 'noopener,noreferrer');
+  xvDialog(xv('版本回退','版本回退','前のバージョン','Rollback') + ' · ' + XV_BUILD, `
+    <label>${xv('历史稳定版','歷史穩定版','安定版','Previous stable release')}
+      <select class="BetterX-select" id="xv-release">${XV_PRIOR_VERSIONS.map(v=>`<option>${v}</option>`).join('')}</select>
+    </label><small>${xv('仅替换本机脚本，请先导出 JSON 备份。旧版可能不保留新字段。油猴会显示回退包版本','僅替換本機腳本，請先匯出 JSON 備份。舊版可能不保留新欄位。回退包版本','先に JSON をバックアップしてください。旧版で新項目が失われる可能性があります。パッケージ版','Export JSON first. Older builds may lose new fields. Local rollback package')} ${XV_BUILD}.1${xv('，确认安装后，下个正式版仍可自动更新。','，確認後仍可更新至下個正式版。','。次の正式版へ更新できます。','. Confirm in Tampermonkey to skip this build until the next release.')}</small>`,
+    xv('在油猴中回退','在油猴中回退','インストール','Install rollback'), b=>{
+      const target = b.querySelector('#xv-release').value;
+      if (XV_PRIOR_VERSIONS.includes(target)) open('rollback/v'+XV_BUILD+'/v'+target+'.user.js');
+    }, {tertiaryText:xv('最新稳定版','最新穩定版','最新版','Latest stable'), onTertiary:()=>open('stable/XVault.user.js')});
+}
 function closeBetterXDialog() {
   const dialog = document.getElementById('BetterX-choice-dialog');
   if (dialog) dialog.remove();
@@ -8123,7 +8369,7 @@ function switchFirefoxCompatibilityFromMenu(enabled) {
 function buildFirefoxCompatibilityDiagnostic() {
   const diagnostic = {
     generatedAt: new Date().toISOString(),
-    scriptVersion: (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '4.5.0.6',
+    scriptVersion: (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '4.5.0.7',
     userscriptManager: USERSCRIPT_MANAGER || 'unknown',
     userAgent: navigator.userAgent || '',
     page: `${location.origin || ''}${location.pathname || ''}`,
@@ -9312,7 +9558,7 @@ function scoreAdultSpam(input) {
   const compact = compactAdultSpamText(normalized);
   const usernameText = normalizeAdultSpamText(input.username);
   const customRulesEnabled = state.settings.adultSpamCustomRulesEnabled !== false;
-  const whitelist = customRulesEnabled ? (state.settings.adultSpamWhitelist || []) : [];
+  const whitelist = state.settings.adultSpamWhitelist || [];
   if (input.username && whitelist.includes(input.username)) {
     return { hidden: false, score: 0, reasons: ['账号白名单'] };
   }
@@ -9447,6 +9693,87 @@ function stabilizeAdultSpamScroll(candidates) {
     restoreAdultSpamScrollAnchor(candidates);
   });
 }
+// Only undo local content filtering. Never modify ads or server responses.
+const revealedPostIds = new Set(), filterNotices = new WeakMap();
+let pauseEnds = 0, filterResumeTimer = 0;
+function filterIsPaused() { return pauseEnds > now(); }
+function refreshFilterButton() {
+  const button = state.panelEl?.querySelector('[data-action="xv-filter"]');
+  if (button) button.textContent = filterIsPaused() ? xv('已暂停','已暫停','一時停止中','Paused')
+    : xv('内容过滤','內容過濾','フィルター','Filters');
+}
+function removeFilterNotice(article) {
+  filterNotices.get(article)?.remove();
+  filterNotices.delete(article);
+}
+function syncFilterNotice(article, id, handle, decision) {
+  const old = filterNotices.get(article);
+  if (!decision.hidden || !id || !article.isConnected || !state.settings.filterNotices) {
+    if (old) removeFilterNotice(article);
+    return;
+  }
+  const reason = decision.reasons.join(' · ');
+  const key = JSON.stringify([id,handle,reason]);
+  if (old?.dataset.key === key && old.nextElementSibling === article) return;
+  removeFilterNotice(article);
+  const el = document.createElement('div');
+  el.className = 'xv-notice';
+  el.dataset.key = key;
+  const label = document.createElement('span');
+  label.textContent = 'XVault · ' + (handle ? '@'+handle+' · ' : '') + reason;
+  label.title = label.textContent;
+  el.append(label);
+  const add = (title, action) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = title;
+    b.onclick = event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (extractStatusIdFromUrl(getStatusLink(article)) !== id || !article.isConnected) return;
+      action();
+    };
+    el.append(b);
+  };
+  add(xv('查看一次','查看一次','一度表示','Show once'), () => {
+    revealedPostIds.add(id);
+    if (revealedPostIds.size > 500) revealedPostIds.delete(revealedPostIds.values().next().value);
+    captureArticle(article, getCurrentSourceInfo());
+    updateAdultSpamCount();
+  });
+  if (/^[a-z0-9_]{1,15}$/.test(handle)) add(xv('信任作者','信任作者','信頼する','Trust author'), () => {
+    const list = state.settings.adultSpamWhitelist || [];
+    if (list.length >= 100) return showToast(xv('白名单已满','白名單已滿','上限です','Allowlist full'));
+    setSettingsPartial({adultSpamWhitelist:uniqueStrings([...list,handle])});
+    state.queuePageArticles?.();
+    showToast('@' + handle + ' · ' + xv('已加入白名单','已加入白名單','許可済み','Added to allowlist'));
+  });
+  filterNotices.set(article,el);
+  article.before(el);
+}
+function setFilterPause(paused) {
+  clearTimeout(filterResumeTimer);
+  pauseEnds = paused ? now() + 600000 : 0;
+  if (paused) filterResumeTimer = setTimeout(()=>setFilterPause(false),600000);
+  applyAdultSpamFiltering();
+  if (paused) state.queuePageArticles?.();
+  refreshFilterButton();
+}
+function openFilterControls() {
+  const paused = filterIsPaused();
+  const box = xvDialog(xv('内容过滤','內容過濾','フィルター','Content filters'), `
+    <label class="xv-check"><input id="xv-notices" type="checkbox" ${state.settings.filterNotices?'checked':''}>
+      ${xv('在被过滤处显示原因和操作','顯示原因和操作','理由と操作を表示','Show reasons and controls in the feed')}</label>
+    <small>${xv('仅对本地内容净化生效。查看一次仅限此标签页，信任作者会加入白名单。','僅限本地內容淨化。信任作者會加入白名單。','このタブで一時的に再表示。信頼すると許可リストに追加。','Local content filters only. Show once lasts for this tab. Trust adds the author to the allowlist.')}</small>`,
+    paused ? xv('恢复过滤','恢復過濾','再開','Resume filters') : xv('暂停 10 分钟','暫停 10 分鐘','10分停止','Pause for 10 min'),
+    () => setFilterPause(!paused), {
+      secondaryText:uiText('关闭'),
+      tertiaryText:revealedPostIds.size ? xv('重置临时查看','重設暫時查看','一時表示を解除','Reset exceptions') : '',
+      onTertiary:()=>{revealedPostIds.clear();applyAdultSpamFiltering();}
+    });
+  box.querySelector('#xv-notices').onchange = e=>setSettingsPartial({filterNotices:e.target.checked});
+  box.parentNode.querySelector('[data-dialog-choice="primary"]').disabled = !adultSpamFilteringEnabled() && !paused;
+}
 function setAdultSpamHidden(article, decision) {
   const target = article;
   if (!target || !target.classList) return { hidden: false, changed: false };
@@ -9485,12 +9812,13 @@ function evaluateAndApplyAdultSpam(article, outcome, sourceInfo, beforeChange) {
     adultSpamScannedIds, statsKey, adultSpamScannedIdsCapped
   );
   const cached = adultSpamCache.get(article);
-  const decision = cached && cached.version === adultSpamRulesVersion && cached.fingerprint === fingerprint
+  let decision = cached && cached.version === adultSpamRulesVersion && cached.fingerprint === fingerprint
     ? cached.decision
     : scoreAdultSpam(input);
   if (!cached || cached.version !== adultSpamRulesVersion || cached.fingerprint !== fingerprint) {
     adultSpamCache.set(article, { version: adultSpamRulesVersion, fingerprint, decision });
   }
+  if (decision.hidden && (filterIsPaused() || revealedPostIds.has(statusId))) decision = {hidden:false};
   const currentlyHidden = article.classList.contains('BetterX-adult-spam-hidden');
   const changed = currentlyHidden !== !!decision.hidden;
   if (changed && isPageScrollBusy()) {
@@ -9498,6 +9826,7 @@ function evaluateAndApplyAdultSpam(article, outcome, sourceInfo, beforeChange) {
     return !!decision.hidden;
   }
   if (changed) beforeChange?.();
+  syncFilterNotice(article, statusId, input.username, decision);
   const applied = setAdultSpamHidden(article, decision);
   if (applied.hidden) {
     adultSpamSessionHiddenIdsCapped = addBoundedSessionStat(
@@ -9513,6 +9842,7 @@ function updateAdultSpamCount() {
   if (!state.adultSpamCountEl) return;
   for (const article of adultSpamHiddenArticles) {
     if (article.isConnected && article.classList.contains('BetterX-adult-spam-hidden')) continue;
+    removeFilterNotice(article);
     article.classList.remove('BetterX-adult-spam-hidden');
     delete article.dataset.BetterXAdultSpamReason;
     adultSpamHiddenArticles.delete(article);
@@ -9525,6 +9855,7 @@ function updateAdultSpamCount() {
 }
 function unhideAdultSpam() {
   adultSpamHiddenArticles.forEach((el) => {
+    removeFilterNotice(el);
     el.classList.remove('BetterX-adult-spam-hidden');
     delete el.dataset.BetterXAdultSpamReason;
   });
@@ -9667,8 +9998,9 @@ function observeArticleView(article, id) {
 }
 function unobserveArticleViews(root) {
   if (!(root instanceof HTMLElement) || root.isConnected) return;
-  if (root.matches('article')) stopArticleView(root, true);
-  root.querySelectorAll('article').forEach(article => stopArticleView(article, true));
+  const stop = article => { removeFilterNotice(article); stopArticleView(article, true); };
+  if (root.matches('article')) stop(root);
+  root.querySelectorAll('article').forEach(stop);
 }
 function resetArticleViews() {
   readingEpoch++;
@@ -10543,6 +10875,7 @@ function sanitizeImportedPost(raw) {
     favorite: raw.favorite === true,
     pinned: raw.pinned === true,
     clicked: raw.clicked === true,
+    favoriteTags: normalizeFavoriteTags(raw.favoriteTags),
     manualRead: raw.manualRead === true,
     qualifiedAt: finiteInt(raw.qualifiedAt, 0, maxDate, 0),
     flashLost: raw.flashLost === true,
@@ -11044,6 +11377,12 @@ function dispatchSettingRemoveAction(action, actionEl) {
 }
 const PANEL_ACTION_HANDLERS = Object.freeze({ 'set-panel-view': ({ el }) => setPanelView(el.getAttribute('data-view')), 'sync-notification-users': () => syncNotificationSubscriptions(), 'search-notification-users': () => applyNotificationSearch(), 'toggle-notification-pin': ({ el }) => notificationActionMatchesAccount(el) && toggleNotificationSubscriptionPinned(el.getAttribute('data-username') || ''), 'toggle-notification-user': ({ el }) => notificationActionMatchesAccount(el) && updateNotificationSubscription( el.getAttribute('data-username') || '', el.getAttribute('data-enabled') === 'true' ), 'forget-notification-user': ({ el }) => notificationActionMatchesAccount(el) && removeRememberedNotificationSubscription(el.getAttribute('data-username') || ''), 'menu-toggle': () => { if (state.menuEl) state.menuEl.hidden = !state.menuEl.hidden; }, close: () => togglePanel(false), refresh: () => { scanArticles(document); refreshUI(); }, 'switch-language': () => showLanguageDialog(), export: () => exportPosts(), backup: () => backupAll(), import: () => state.importInputEl.click(), 'clear-non-fav': () => clearNonFavoritePosts(), 'set-filter': ({ el }) => setSettingsPartial({ filter: el.getAttribute('data-filter') }), 'toggle-skip': ({ el }) => { const key = el.getAttribute('data-skip'); const current = state.settings.skipSources || []; setSettingsPartial({ skipSources: current.includes(key) ? current.filter((item) => item !== key) : [...current, key] }); }, 'save-keywords': () => { if (!commitKeywordInput().rejected) showToast('✅ 已保存关键词'); }, 'save-exclude': () => { if (!commitExcludeKeywordInput().rejected) showToast('✅ 已保存排除词'); }, 'save-adultspam-keywords': () => { commitAdultSpamKeywordInput(); showToast('✓ 已保存自定义屏蔽词'); }, 'save-adultspam-whitelist': () => { commitAdultSpamWhitelistInput(); showToast('✓ 已保存账号白名单'); }, performance: displayPerformance, 'toggle-card': ({id}) => toggleVaultRow(id, false), 'toggle-day': ({id}) => toggleVaultRow(id, true), 'toggle-expand': ({ id }) => { if (state.expandedPosts.has(id)) state.expandedPosts.delete(id); else state.expandedPosts.add(id); refreshUI({ keepScroll: true }); }, 'save-note': ({ id }) => { const input = state.listEl.querySelector(`.BetterX-note-input[data-id="${id}"]`); updatePostNote(id, input ? input.value.trim() : ''); }, 'cancel-note': () => { state.noteDrafts.delete(state.editingNoteId); state.editingNoteId = null; refreshUI({ keepScroll: true }); }, open: ({ id }) => openRecordedPost(getPostById(id)), pin: ({ id }) => togglePin(id), fav: ({ id }) => toggleFavorite(id), delete: ({ id }) => deletePost(id), 'mark-all-read': () => { const unreadPosts = filterPosts(state.posts).filter(isPostUnread); if (!unreadPosts.length) { uiAlert('当前列表没有未读的帖子喂～'); return; } if (!uiConfirm('确定要把当前列表的 ' + unreadPosts.length + ' 条未读帖子全部标为已读吗？')) return; markPostsRead(unreadPosts.map((post) => post.id)); showToast('✅ 已将当前列表全部标为已读'); }, 'preview-image': ({ el }) => { const rawUrl = el.getAttribute('data-image-url') || ''; const postId = el.getAttribute('data-post-id') || ''; const post = postId ? getPostById(postId) : null; const imageUrls = post ? uniqueStrings((post.mediaThumbs || []).map(safeImportedAssetUrl).filter(Boolean)).slice(0, 4) : [rawUrl]; const imageIndex = parseInt(el.getAttribute('data-image-index') || '0', 10); showImagePreview(rawUrl, imageUrls, imageIndex); }, 'save-layout': () => { const timelineWidth = readIntegerSetting(state.timelineWidthEl, 'timelineWidth'); const leftbarWidth = readIntegerSetting(state.leftbarWidthEl, 'leftbarWidth'); setSettingsPartial({ layoutAutoWidth: false, timelineWidth, leftbarWidth }); showToast('✓ 已切换为手动宽度并应用'); }, 'edit-note': ({ id }) => { state.editingNoteId = id; refreshUI({ keepScroll: true }); setTimeout(() => { const input = state.listEl.querySelector(`.BetterX-note-input[data-id="${id}"]`); if (input) { input.focus(); input.selectionStart = input.value.length; } }, 20); }, copy: ({ el, id }) => { const post = getPostById(id); if (!post || !post.url) return; const manualCopy = () => window.prompt(uiText('复制链接：'), post.url); try { (navigator.clipboard && navigator.clipboard.writeText) ? navigator.clipboard.writeText(post.url).then(() => { el.textContent = uiText('已复制'); setTimeout(() => { el.textContent = uiText('复制链接'); }, 1200); }).catch(manualCopy) : manualCopy(); } catch (err) { manualCopy(); } }, });
 function dispatchPanelAction(action, actionEl, id) {
+  if (action === 'xv-tag') { editFavoriteTags(id); return true; }
+  if (action === 'xv-search') { openVaultQuery(); return true; }
+  if (action === 'xv-batch') { editFavoriteTags(); return true; }
+  if (action === 'xv-position') { openReadingMark(); return true; }
+  if (action === 'xv-filter') { openFilterControls(); return true; }
+  if (action === 'xv-rollback') { openRollback(); return true; }
   if (dispatchSettingRemoveAction(action, actionEl)) return true;
   const handler = PANEL_ACTION_HANDLERS[action];
   if (!handler) return false;
@@ -11369,6 +11708,7 @@ function createUI() {
     if (!event.target.checked) skip.push('thread');
     setSettingsPartial({ skipSources: skip });
   });
+  installVaultActions(panel);
   installVaultWindow();
   if (state.quickFilterDetailsEl) {
     state.quickFilterDetailsEl.addEventListener('toggle', () => {
@@ -11408,11 +11748,15 @@ function createUI() {
     if (!event.target.matches('.BetterX-note-input[data-id]')) return;
     state.noteDrafts.set(event.target.getAttribute('data-id'), event.target.value);
   });
-  state.searchEl.addEventListener('input', debounce((e) => {
-    state.searchQuery = e.target.value || '';
+  const searchSoon = debounce(() => {
     resetPaging();
-    refreshUI({ keepScroll: false });
-  }, 200));
+    refreshUI({keepScroll:false});
+  }, 200);
+  state.searchEl.addEventListener('input', () => {
+    state.searchQuery = state.searchEl.value;
+    vaultSearch.seq++;
+    searchSoon();
+  });
   [
     [state.keywordInputEl, commitKeywordInput],
     [state.excludeInputEl, commitExcludeKeywordInput],
@@ -11629,6 +11973,31 @@ function installStyles() {
     #BetterX-panel .BetterX-header-actions { width:100%; justify-content:space-between; }
   }
   @media(max-width:500px) { .BetterX-brief-top .BetterX-mini {display:none;} }
+  #BetterX-choice-dialog .BetterX-dialog:has(.xv-form) {box-sizing:border-box;width:min(94vw,502px)}
+  @media(max-width:500px) {#BetterX-choice-dialog .BetterX-dialog:has(.xv-form) {padding:14px}}
+  .xv-tools {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px 14px 10px}
+  .xv-tools .BetterX-btn {padding:5px 2px;white-space:normal;line-height:1.25;font-size:12px}
+  #BetterX-choice-dialog .xv-form {display:grid;gap:12px;max-height:58vh;overflow:auto;white-space:normal;text-align:start;padding:4px;line-height:1.5}
+  .xv-form label {min-width:0;display:grid;gap:5px;font-weight:600}
+  .xv-form .xv-check {display:flex;align-items:center}
+  .xv-form small {color:var(--xv-muted);font-size:12px}
+  .xv-pair {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .xv-form :is(.BetterX-input,.BetterX-select,.xv-resume) {box-sizing:border-box;width:100%;min-width:0;margin:0;font:inherit}
+  .xv-resume+.xv-resume {margin-top:5px}
+  .xv-tag {display:inline-flex;align-items:center;gap:4px;max-width:145px;overflow:hidden;padding:1px 6px;border-radius:6px;background:var(--xv-chip-bg);color:var(--xv-text);font-size:11px;font-weight:500;white-space:nowrap}
+  .xv-tag:before {content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--label)}
+  .xv-colors,.xv-catalog {display:flex;flex-wrap:wrap;gap:8px;padding:3px}
+  .xv-catalog:empty {display:none}
+  .xv-colors button,.xv-catalog button {cursor:pointer;background:none;border:0;padding:0;display:flex}
+  .xv-colors button {border-radius:50%;width:21px;height:21px}
+  .xv-colors button[aria-pressed=true] {outline:2px solid currentColor;outline-offset:2px;color:var(--xv-text)}
+  .xv-catalog .xv-tag {padding:5px 8px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .xv-notice {display:flex;align-items:center;gap:8px;padding:9px 14px;background:rgba(29,155,240,.075);font:13px/1.5 system-ui,sans-serif;color:#577189}
+  .xv-notice span {flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .xv-notice button {border:1px solid #1d9bf055;background:transparent;color:#1178b9;cursor:pointer;border-radius:18px;padding:4px 10px;font:inherit}
+  .xv-notice button:hover {background:#1d9bf022}
+  @media(prefers-color-scheme:dark) {.xv-notice,.xv-notice button {color:#81bcea}}
+  @media(max-width:410px) {.xv-pair {grid-template-columns:1fr}.xv-tools {grid-template-columns:1fr 1fr}}
   `);
 }
 function startViewObserver() {
@@ -12070,6 +12439,129 @@ function usesExpandedLayout() {
     || state.settings.layoutHideSidebar
   ));
 }
+// Remember a few IDs and offsets, never post bodies. Restores only start on request.
+const readingStore = 'xvault_reading_marks_v1';
+let readingSaveTimer = 0, markRestoreTimer = 0, markDeadline = 0;
+const readingDefaults = {entries:[], enabled:true};
+function readMarks() {
+  try {
+    const value = typeof GM_getValue === 'function' ? GM_getValue(readingStore, null)
+      : JSON.parse(localStorage.getItem(readingStore));
+    if (Array.isArray(value?.entries)) return value;
+  } catch {}
+  return {...readingDefaults, entries:[]};
+}
+function writeMarks(data) {
+  try {
+    if (typeof GM_setValue === 'function') GM_setValue(readingStore, data);
+    else localStorage.setItem(readingStore, JSON.stringify(data));
+    return true;
+  } catch { return false; }
+}
+function readingKey() {
+  const {type} = getCurrentSourceInfo();
+  if (['compose','thread','page','notifications'].includes(type) || state.settings.skipSources.includes(type)) return '';
+  const tab = ['search','profile'].includes(type) ? getActiveTabText() : '';
+  const params = new URLSearchParams(location.search);
+  return JSON.stringify([getCurrentViewerId() || 'guest', type, location.pathname, tab,
+    type === 'search' ? [params.get('q'),params.get('f')] : null]);
+}
+function markRows() {
+  const root = getLayoutElements().primary || document.querySelector('main');
+  if (!root) return [];
+  return [...root.querySelectorAll('article')].filter(a => !a.closest(EMBEDDED_POST_FRAME + ', [role="dialog"], #layers, #BetterX-root')
+    && !a.parentElement?.closest('article'))
+    .map(a => ({el:a, id:extractStatusIdFromUrl(getStatusLink(a)), rect:a.getBoundingClientRect()}))
+    .filter(r=>r.id && r.rect.height > 0 && r.rect.width > 0);
+}
+function saveReadingMark(manual = false) {
+  clearTimeout(readingSaveTimer);
+  readingSaveTimer = 0;
+  const data = readMarks();
+  if (!manual && (!data.enabled || markRestoreTimer || window.scrollY < 40)) return false;
+  const key = readingKey();
+  if (!key) return false;
+  const rows = markRows(), i = rows.findIndex(r=>r.rect.bottom > 72 && r.rect.top < innerHeight);
+  if (i < 0) return false;
+  const anchor = rows[i];
+  const mark = {key, manual, id:anchor.id, top:Math.round(anchor.rect.top), time:now(),
+    neighbors:[i+1,i-1,i+2,i-2].map(n=>rows[n]?.id).filter(Boolean)};
+  data.entries = [mark, ...data.entries.filter(m=>m.key !== key || m.manual !== manual)].slice(0,100);
+  return writeMarks(data);
+}
+function cancelMarkRestore() {
+  clearTimeout(markRestoreTimer);
+  markRestoreTimer = 0;
+}
+function restoreReadingMark(mark) {
+  if (!mark || mark.key !== readingKey()) return;
+  togglePanel(false);
+  cancelMarkRestore();
+  clearTimeout(readingSaveTimer);
+  readingSaveTimer = 0;
+  markDeadline = now() + 2200;
+  const locate = () => {
+    markRestoreTimer = 0;
+    if (readingKey() !== mark.key || document.hidden) return;
+    const rows = markRows(), exact = rows.find(r=>r.id===mark.id);
+    if (exact) {
+      const offset = Math.min(innerHeight - 60, Math.max(80 - exact.rect.height, mark.top));
+      window.scrollBy({top:exact.rect.top-offset, behavior:'instant'});
+      exact.el.animate?.([{outline:'2px solid #1d9bf0'},{outline:'2px solid transparent'}],{duration:1300});
+      showToast(xv('已回到阅读位置','已回到閱讀位置','位置を復元しました','Reading position restored'));
+      return;
+    }
+    if (now() < markDeadline) {
+      markRestoreTimer = setTimeout(locate, 300);
+      return;
+    }
+    const beside = mark.neighbors?.map(id=>rows.find(r=>r.id===id)).find(Boolean);
+    const open = () => {
+      if (/^\d{1,30}$/.test(mark.id)) window.open('https://x.com/i/web/status/' + mark.id, '_blank','noopener,noreferrer');
+    };
+    showBetterXDialog({
+      title:xv('原帖尚未加载','原貼文尚未載入','未読み込み','Post not loaded'),
+      bodyHtml:xv('时间线内容可能已变化，未自动跳转。','時間線可能已變更。','タイムラインが変わった可能性があります。','The timeline may have changed.'),
+      primaryText:beside ? xv('定位相邻帖','定位相鄰貼文','近くへ','Go to nearby post') : uiText('打开'),
+      onPrimary:beside ? () => restoreReadingMark({...mark,id:beside.id,top:80,neighbors:[]}) : open,
+      ...(beside ? {tertiaryText:uiText('打开'),onTertiary:open} : {})
+    });
+  };
+  locate();
+}
+function openReadingMark() {
+  const key = readingKey(), data = readMarks(), marks = data.entries.filter(m=>m.key===key);
+  const title = xv('阅读位置','閱讀位置','読書位置','Reading position');
+  const box = xvDialog(title, `<label class="xv-check"><input type="checkbox" id="xv-auto-mark" ${data.enabled?'checked':''}>
+    ${xv('停止滚动后自动记忆','停止捲動後自動記憶','自動で記録','Save automatically after scrolling')}</label>
+    <div id="xv-marks"></div>
+    <small>${key ? xv('按账号和时间线保存，记录点可在刷新后使用。','依帳號和時間線儲存。','アカウントとタイムラインごとに保存。','Saved separately for each account and timeline.')
+      : xv('请在允许记录的时间线上使用。','請在允許記錄的時間線使用。','タイムラインを開いてください。','Open a timeline that allows recording.')}</small>`,
+    xv('标记当前位置','標記目前位置','現在位置を保存','Mark current position'), () => showToast(saveReadingMark(true)
+      ? xv('已标记','已標記','保存しました','Saved') : xv('没有可标记的帖子','沒有可標記的貼文','投稿がありません','No post to mark')),
+    {secondaryText:uiText('关闭'),tertiaryText:marks.length ? xv('清除位置','清除位置','消去','Clear marks') : '',
+      onTertiary:()=>{const latest=readMarks();writeMarks({...latest,entries:latest.entries.filter(m=>m.key!==key)});}});
+  box.querySelector('#xv-auto-mark').onchange = e => writeMarks({...readMarks(),enabled:e.target.checked});
+  box.parentNode.querySelector('[data-dialog-choice="primary"]').disabled = !key;
+  for (const mark of marks) {
+    const button = document.createElement('button');
+    button.className = 'BetterX-btn xv-resume';
+    button.textContent = (mark.manual ? xv('回到标记','回到標記','マークへ','Return to mark')
+      : xv('上次阅读','上次閱讀','前回の位置','Resume reading')) + ' · ' + formatTime(mark.time);
+    button.onclick = () => { closeBetterXDialog(); restoreReadingMark(mark); };
+    box.querySelector('#xv-marks').append(button);
+  }
+}
+function installReadingMarks() {
+  window.addEventListener('scroll', () => {
+    clearTimeout(readingSaveTimer);
+    if (document.hidden || markRestoreTimer) { readingSaveTimer = 0; return; }
+    readingSaveTimer = setTimeout(() => saveReadingMark(), 500);
+  }, {passive:true});
+  const flush = () => { if (readingSaveTimer) saveReadingMark(); };
+  window.addEventListener('pagehide', () => { flush(); cancelMarkRestore(); });
+  document.addEventListener('visibilitychange', () => {if (document.hidden) flush();});
+}
 function getTopVisibleStatusAnchor() {
   const { primary } = getLayoutElements();
   if (!primary) return null;
@@ -12428,6 +12920,7 @@ function installNavigationListener({ deferRefresh = false } = {}) {
   navigationListenerInstalled = true;
   const cancelScrollRestore = event => {
     if (event.isTrusted === false) return;
+    cancelMarkRestore();
     layoutScrollRestoreToken++;
     pendingPostScrollPosition = null;
   };
@@ -12446,6 +12939,8 @@ function installNavigationListener({ deferRefresh = false } = {}) {
     if (location.href === lastUrl) return;
     const leavingUrl = lastUrl;
     lastUrl = location.href;
+    cancelMarkRestore();
+    clearTimeout(readingSaveTimer);
     profileRedirectInProgress = false;
     navigationOccurred = true;
     const previousProfile = profileVisitHandle;
@@ -12542,6 +13037,7 @@ async function boot() {
   installNetworkHookTimer();
   document.addEventListener('visibilitychange', handleVisibilityChange);
   installNavigationListener();
+  installReadingMarks();
   await runAutoClean();
   setTimeout(maybePromptFirefoxCompatibility, 250);
   setTimeout(() => {
@@ -12569,7 +13065,7 @@ async function boot() {
       });
     } catch (err) {}
   }
-  debugLog('v4.5.0.6 started');
+  debugLog('v4.5.0.7 started');
 }
 function waitForPageReady() {
   installNavigationListener({ deferRefresh: true });

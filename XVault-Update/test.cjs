@@ -5,6 +5,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { update, compare, commit, validate, metaFile, JS, META, TXT, TOOL } = require('./update.cjs');
 const { inspect, needsRelease } = require('./ci.cjs');
+const { history: priorVersions, withHistory, makePackage } = require('./rollback.cjs');
 const parent = fs.realpathSync(__dirname);
 const here = path.dirname(parent);
 const tmp = fs.mkdtempSync(path.join(parent, 'test-'));
@@ -29,7 +30,9 @@ try {
   const local = read(script);
   assert.equal(read(path.join(here, META)), metaFile(local));
   const required = ['installVaultWindow();', 'function createVaultWorker(', 'id="BetterX-list-mode"',
-    'id="BetterX-record-mode"', 'function updateDwell(', 'confirmPostNavigation();', 'manualRead: true'];
+    'id="BetterX-record-mode"', 'function updateDwell(', 'confirmPostNavigation();', 'manualRead: true',
+    'installReadingMarks();', 'function setFilterPause(', 'function compileVaultQuery(',
+    'function writeFavoriteTags(', 'function openRollback('];
   for (const fragment of required) {
     assert.throws(() => validate(local.replaceAll(fragment, ''), true), /未找到本地修改/);
   }
@@ -51,7 +54,18 @@ try {
   }
   const next = (Number(prev.split('.')[0]) + 1) + '.0.0';
   const next2 = next.slice(0, -1) + '1';
-  const version = (s, v) => s.replaceAll(prev, v);
+  const version = (s, v) => s.split('\n').map(line => line.startsWith('const XV_PRIOR_VERSIONS =')
+    ? line : line.replaceAll(prev, v)).join('\n');
+  const current = validate(local,true);
+  const future = version(local,next);
+  const nextVersion = validate(future,true);
+  assert.deepEqual(priorVersions(withHistory(future,local)),[current,...priorVersions(local)].slice(0,5));
+  const pkg = makePackage(local,current,nextVersion);
+  assert.equal(pkg.replace(nextVersion+'.1',current),local);
+  assert(compare(nextVersion+'.1',nextVersion)>0 && compare(nextVersion+'.1',nextVersion.replace(next,next2))<0);
+  assert.throws(()=>makePackage(local,current,current));
+  assert.throws(()=>makePackage(local.replace('@updateURL https:', '@updateURL http:'),current,nextVersion));
+  console.log('通过：回退版本列表、脚本原文、更新地址和下一版升级顺序');
   const remote = text => ({ fetchSource: () => text });
   const changed = text => {
     text = replace(text, 'BetterX-title-sub', 'BetterX-title-sub upstream-title');
@@ -115,6 +129,21 @@ try {
     {file:script, old:fs.readFileSync(script), text:'test'},
     {file:mirror, old:Buffer.from('stale'), text:'test'}
   ], tmp), /文件被改动/));
+  const beforeRestore = snapshot();
+  for (const file of [script,mirror]) fs.writeFileSync(file,replace(read(file),'模拟第二次升级','升级后编辑'));
+  requireUnchanged(() => assert.throws(()=>run({rollback:true}),/没有与当前脚本/));
+  fs.writeFileSync(script,beforeRestore[0]);
+  fs.writeFileSync(mirror,beforeRestore[1]);
+  const savedDir = path.join(history,fs.readdirSync(history).find(d=>d.endsWith('_to_'+next2)));
+  const savedLocal = path.join(savedDir,'local.txt');
+  fs.appendFileSync(savedLocal,' // damaged');
+  requireUnchanged(()=>assert.throws(()=>run({rollback:true}),/备份校验失败/));
+  fs.writeFileSync(savedLocal,edited);
+  assert.equal(run({rollback:true}),'restored');
+  assert.deepEqual(snapshot(),[edited,edited,metaFile(edited),incoming]);
+  assert.equal(run({from:manual}),'updated');
+  assert.deepEqual(snapshot(),beforeRestore);
+  console.log('通过：一键回退、改动保护、损坏备份拦截和再次升级');
   fs.appendFileSync(mirror, ' // 单独编辑');
   requireUnchanged(() => assert.throws(() => run(remote(second)), /内容不同/));
   console.log('通过：真实代码冲突、并发锁、替换失败回滚、双文件不一致保护');

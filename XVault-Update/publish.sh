@@ -39,5 +39,32 @@ out=$(mktemp -d)
 gh release download "$tag" --dir "$out" --pattern 'XVault.*.js'
 for file in XVault.user.js XVault.meta.js; do cmp "$file" "$out/$file"; done
 check_main "$sha"
+
+# Keep old URLs valid. Isolate the package index from the checkout, and
+# publish the rollback files before exposing the new menu on stable.
+node XVault-Update/rollback.cjs "$out/rollback"
+(
+  export GIT_INDEX_FILE="$out/rollback-index"
+  parents=()
+  if git show-ref --verify --quiet refs/remotes/origin/rollback; then
+    git read-tree refs/remotes/origin/rollback
+    parents=(-p refs/remotes/origin/rollback)
+  else
+    git read-tree --empty
+  fi
+  for file in "$out"/rollback/v*.user.js; do
+    blob=$(git hash-object -w -- "$file")
+    dest="$tag/$(basename "$file")"
+    if existing=$(git rev-parse --verify --quiet ":$dest"); then
+      [[ "$existing" == "$blob" ]] || { echo "Rollback package changed"; exit 1; }
+    fi
+    git update-index --add --cacheinfo "100644,$blob,$dest"
+  done
+  tree=$(git write-tree)
+  commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+    commit-tree "$tree" "${parents[@]}" -m "Rollback packages for $tag")
+  git push origin "$commit:refs/heads/rollback"
+)
+check_main "$sha"
 git push origin HEAD:refs/heads/stable
 echo "Published [XVault $VERSION](https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
