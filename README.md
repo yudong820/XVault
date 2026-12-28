@@ -1,8 +1,12 @@
 # XVault
 
+[![最新版本](https://img.shields.io/github/v/release/yudong820/XVault?sort=date&label=Release&color=0969da)](https://github.com/yudong820/XVault/releases/latest)
+[![GitHub Actions](https://github.com/yudong820/XVault/actions/workflows/xvault.yml/badge.svg?branch=main)](https://github.com/yudong820/XVault/actions/workflows/xvault.yml)
+[![许可证](https://img.shields.io/github/license/yudong820/XVault?label=License&color=8250df)](LICENSE)
+
 XVault 是基于 [BetterX](https://github.com/Iskongkongyo/BetterX) 的油猴脚本，帮你找回在 X 上看过的帖子、记住阅读位置、整理收藏和下载媒体。
 
-**[安装稳定版](https://raw.githubusercontent.com/yudong820/XVault/stable/XVault.user.js)**　·　[使用指南](XVault-Update/使用说明.md)　·　[版本记录](https://github.com/yudong820/XVault/releases)　·　[反馈问题](https://github.com/yudong820/XVault/issues)
+**[安装稳定版](https://raw.githubusercontent.com/yudong820/XVault/stable/XVault.user.js)**　·　[使用指南](docs/使用说明.md)　·　[版本记录](https://github.com/yudong820/XVault/releases)　·　[反馈问题](https://github.com/yudong820/XVault/issues)
 
 ## 🚀 快速开始
 
@@ -29,7 +33,7 @@ XVault 是基于 [BetterX](https://github.com/Iskongkongyo/BetterX) 的油猴脚
 from:alice since:2026-01-01 has:video -is:opened
 ```
 
-空格表示同时满足，减号表示排除。日期按最后抓取时间计算。[查看更多搜索示例](XVault-Update/使用说明.md#组合搜索和标签)
+空格表示同时满足，减号表示排除。日期按最后抓取时间计算。[查看更多搜索示例](docs/使用说明.md#组合搜索和标签)
 
 <details>
 <summary>哪些帖子会被记录？</summary>
@@ -78,16 +82,25 @@ from:alice since:2026-01-01 has:video -is:opened
 <details>
 <summary>本地定制、性能与测试命令</summary>
 
+### 项目结构
+
+根目录的 `XVault.user.js` 是完整安装包，`XVault.meta.js` 供油猴检查更新。正常使用只需安装前者。
+
+| 目录 | 内容 |
+| --- | --- |
+| [docs/](docs/) | 使用指南、更新与恢复说明 |
+| [src/](src/) | [功能模块](src/modules/) 和用于三方合并的 BetterX 原版基准 `upstream.txt` |
+| [tools/](tools/) | Windows 启动器、模块组装、合并、回退与发布工具 |
+| [tests/](tests/) | 离线升级、回退和浏览器回归测试 |
+
 ### 本地定制
 
-只需安装 `XVault.user.js` 即可使用全部功能。维护工具使用 `XVault-Update/upstream.txt` 作为三方合并基准，发布前将 [功能模块](XVault-Update/modules/) 组装进脚本。
-
-若要长期保留个人修改，请关闭油猴对此脚本的自动更新，避免编辑器中的改动被覆盖。下载完整仓库，在 Windows 安装 Node.js 22 或更高版本及 Git。
+若要长期保留个人修改，请关闭油猴对此脚本的自动更新，避免编辑器中的改动被覆盖。在 Windows 安装 Node.js 22 或更高版本及 Git，下载完整仓库并打开 [tools/](tools/)。
 
 - 双击 **一键更新 XVault.cmd**，检查并合并 BetterX 新版。
 - 双击 **一键回退 XVault.cmd**，撤回最近一次匹配备份且之后未经编辑的本地升级。
 
-两个启动器只修改磁盘文件。[查看更新与恢复说明](XVault-Update/使用说明.md#可选的本地更新)
+两个启动器只修改磁盘文件。[查看更新与恢复说明](docs/使用说明.md#可选的本地更新)
 
 ### 性能与测试
 
@@ -95,11 +108,11 @@ from:alice since:2026-01-01 has:video -is:opened
 
 ```powershell
 node --check XVault.user.js
-node XVault-Update/patches.cjs
-node XVault-Update/test.cjs
+node tools/patches.cjs
+node tests/test.cjs
 
 # 浏览器回归测试使用模拟页面，需安装 Python、Playwright 和 Chromium
-python -X utf8 XVault-Update/browser-test.py
+python -X utf8 tests/browser-test.py
 ```
 
 </details>

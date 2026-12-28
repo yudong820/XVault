@@ -60,7 +60,7 @@ function once(text,from,to,id) {
   return text.slice(0,i)+to+text.slice(i+from.length);
 }
 function source(name) {
-  return fs.readFileSync(path.join(__dirname,'modules',name+'.js'),'utf8').replace(/\r\n?/g,'\n').trimEnd()+'\n';
+  return fs.readFileSync(path.join(__dirname,'..','src','modules',name+'.js'),'utf8').replace(/\r\n?/g,'\n').trimEnd()+'\n';
 }
 function assemble(text) {
   if(text.includes('// XVault:begin ')) throw Error('重复应用模块');
@@ -79,7 +79,7 @@ function strip(text,allowRebuild=false) {
     const body=text.slice(nl+1,end);
     if(start<0 || end<0 || !text.startsWith(anchor,end+suffix.length)
        || hash(body)!==text.slice(start+prefix.length,nl) || (!allowRebuild && body!==source(name))) {
-      throw Error('模块缺失或内容不一致：'+name+'，请检查 modules 和生成文件。');
+      throw Error('模块缺失或内容不一致：'+name+'，请检查 src/modules 和生成文件。');
     }
     text=text.slice(0,start)+text.slice(end+suffix.length);
   }

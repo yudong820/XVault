@@ -3,11 +3,10 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
-const { update, validate, metadata, metaFile, read, compare, digest, REV, JS, META, TOOL, TXT } = require('./update.cjs');
+const { update, validate, metadata, metaFile, read, compare, digest, REV, JS, META, BASELINE, TXT } = require('./update.cjs');
 const { withHistory, buildPackages } = require('./rollback.cjs');
-const base = TOOL + '/upstream.txt';
 function inspect() {
-  const script = read(JS), header = read(META), upstream = read(base);
+  const script = read(JS), header = read(META), upstream = read(BASELINE);
   const version = validate(script, true);
   assert.equal(header, metaFile(script), 'XVault.meta.js must be the exact userscript header');
   assert.equal(version, validate(upstream, false) + '.' + REV, 'Unexpected XVault version');

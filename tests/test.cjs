@@ -3,16 +3,16 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { update, compare, commit, validate, metaFile, JS, META, TXT, TOOL } = require('./update.cjs');
-const { inspect, needsRelease } = require('./ci.cjs');
-const patches = require('./patches.cjs');
-const { history: priorVersions, withHistory, makePackage } = require('./rollback.cjs');
+const { update, compare, commit, validate, metaFile, JS, META, TXT, TOOL, BASELINE } = require('../tools/update.cjs');
+const { inspect, needsRelease } = require('../tools/ci.cjs');
+const patches = require('../tools/patches.cjs');
+const { history: priorVersions, withHistory, makePackage } = require('../tools/rollback.cjs');
 const parent = fs.realpathSync(__dirname);
 const here = path.dirname(parent);
 const tmp = fs.mkdtempSync(path.join(parent, 'test-'));
 const read = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 const replace = (s, a, b) => { assert.ok(s.includes(a), a); return s.replace(a, b); };
-const baseFile = path.join(tmp, TOOL, 'upstream.txt');
+const baseFile = path.join(tmp, BASELINE);
 const script = path.join(tmp, JS);
 const mirror = path.join(tmp, TXT);
 const meta = path.join(tmp, META);
@@ -26,10 +26,13 @@ const requireUnchanged = fn => {
 try {
   fs.mkdirSync(path.join(tmp, TOOL));
   fs.copyFileSync(path.join(here, JS), script);
-  const saved = path.join(__dirname, 'upstream.txt');
+  fs.mkdirSync(path.dirname(baseFile), {recursive:true});
+  const saved = path.join(here, BASELINE);
   fs.copyFileSync(saved, baseFile);
   const local = read(script);
   assert.equal(read(path.join(here, META)), metaFile(local));
+  assert.match(metaFile(local), /^\/\/[ \t]+@author[ \t]+yudong820 \(XVault\)$/m);
+  assert.throws(() => validate(local.replace('yudong820 (XVault)', 'other'), true), /@author/);
   const required = ['installVaultWindow();', 'function createVaultWorker(', 'id="BetterX-list-mode"',
     'id="BetterX-record-mode"', 'function updateDwell(', 'confirmPostNavigation();', 'manualRead: true',
     'installReadingMarks();', 'function setFilterPause(', 'function compileVaultQuery(',
@@ -43,7 +46,7 @@ try {
   assert.equal(patches.assemble(stripped),local);
   assert.throws(()=>patches.assemble(local),/重复应用/);
   assert.throws(()=>patches.assemble(stripped+'\nfunction exportPosts() {'),/不唯一/);
-  const modulesDir = path.join(parent,'modules');
+  const modulesDir = path.join(here,'src','modules');
   const sources = fs.readdirSync(modulesDir).filter(f=>f.endsWith('.js')).sort();
   const blocks = [...local.matchAll(/^\/\/ XVault:begin ([\w-]+) /gm)].map(m=>m[1]+'.js').sort();
   assert.deepEqual(blocks,sources,'模块源文件和发布脚本的内嵌模块必须一一对应');

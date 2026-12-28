@@ -5,13 +5,13 @@
 // @name:ja      XVault
 // @name:en      XVault
 // @namespace    https://github.com/yudong820/XVault
-// @version      4.5.0.8
+// @version      4.5.0.9
 // @description  XVault 是一款 X（原 Twitter）增强脚本，支持本地帖子记录、搜索、收藏与备注，并集成广告和黄推过滤、媒体下载、帖子截图下载、帖子通知管理及界面优化等功能。
 // @description:zh-CN XVault 是一款 X（原 Twitter）增强脚本，支持本地帖子记录、搜索、收藏与备注，并集成广告和黄推过滤、媒体下载、帖子截图下载、帖子通知管理及界面优化等功能。
 // @description:zh-TW XVault 是一款 X（原 Twitter）增強腳本，支援本機貼文記錄、搜尋、收藏與備註，並整合廣告與成人引流內容過濾、媒體下載、貼文截圖下載、貼文通知管理及介面最佳化等功能。
 // @description:ja XVault は、X（旧 Twitter）向けの機能拡張ユーザースクリプトです。ポストのローカル記録・検索・お気に入り・メモに加え、広告や成人向けスパムの非表示、メディア保存、ポストのスクリーンショット保存、ポスト通知の管理、UI の改善などに対応します。
 // @description:en XVault is a userscript for X (formerly Twitter) with local post history, search, favorites, and notes, plus ad and adult spam filtering, media downloads, post screenshot downloads, post notification management, interface improvements, and more.
-// @author       yudong820 (XVault), 流萤可爱捏 (BetterX)
+// @author       yudong820 (XVault)
 // @match        https://x.com/*
 // @match        https://m.x.com/*
 // @match        https://twitter.com/*
@@ -7910,7 +7910,7 @@ function screenshotBackground(article) {
 async function capturePostScreenshot(article, expectedId) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45000);
-  const report = { version: '4.5.0.8', startedAt: new Date().toISOString(), browser: navigator.userAgent,
+  const report = { version: '4.5.0.9', startedAt: new Date().toISOString(), browser: navigator.userAgent,
     resources: [], videoPosters: 0, ok: false };
   lastScreenshotReport = report;
   const context = { signal: controller.signal, report, assets: new Map(), jobs: [], references: new Set(), definitions: new Set(), nodes: 0, bytes: 0, encodedBytes: 0 };
@@ -8438,8 +8438,8 @@ function showToast(msg, duration) {
   const timeoutMs = duration === undefined ? 2600 : Math.max(0, Number(duration) || 0);
   if (timeoutMs > 0) xvToastTimer = setTimeout(() => t.classList.remove('show'), timeoutMs);
 }
-const XV_BUILD = '4.5.0.8';
-const XV_PRIOR_VERSIONS = ["4.5.0.7","4.5.0.6"];
+const XV_BUILD = '4.5.0.9';
+const XV_PRIOR_VERSIONS = ["4.5.0.8","4.5.0.7","4.5.0.6"];
 function openRollback() {
   const root = 'https://raw.githubusercontent.com/yudong820/XVault/';
   const open = path => window.open(root + path, '_blank', 'noopener,noreferrer');
@@ -8684,7 +8684,7 @@ function switchFirefoxCompatibilityFromMenu(enabled) {
 function buildFirefoxCompatibilityDiagnostic() {
   const diagnostic = {
     generatedAt: new Date().toISOString(),
-    scriptVersion: (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '4.5.0.8',
+    scriptVersion: (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '4.5.0.9',
     userscriptManager: USERSCRIPT_MANAGER || 'unknown',
     userAgent: navigator.userAgent || '',
     page: `${location.origin || ''}${location.pathname || ''}`,
@@ -13456,7 +13456,7 @@ async function boot() {
       });
     } catch (err) {}
   }
-  debugLog('v4.5.0.8 started');
+  debugLog('v4.5.0.9 started');
 }
 function waitForPageReady() {
   installNavigationListener({ deferRefresh: true });

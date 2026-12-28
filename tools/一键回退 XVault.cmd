@@ -10,7 +10,7 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-node.exe "XVault-Update\update.cjs" --rollback
+node.exe "update.cjs" --rollback
 set "result=%errorlevel%"
 popd
 pause

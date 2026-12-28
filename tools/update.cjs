@@ -10,12 +10,14 @@ const JS = 'XVault.user.js';
 const META = 'XVault.meta.js';
 const RELEASE_ROOT = 'https://raw.githubusercontent.com/yudong820/XVault/stable/';
 const TXT = 'XVault.txt';
-const TOOL = 'XVault-Update';
+const TOOL = 'tools';
+const BASELINE = 'src/upstream.txt';
+const AUTHOR = 'yudong820 (XVault)';
 const NAMESPACE = 'https://github.com/yudong820/XVault';
 const FIRST_HASH = 'b1855d2ee4054ee6431a767df182fb1c6e2b3e0e12204aee69e6669ae76a194e';
 const ORIGIN = 'https://update.greasyfork.org/scripts/588748/' + encodeURIComponent('更好的 X（BetterX）');
 const MAX = 8 * 1024 * 1024;
-const REV = '8';
+const REV = '9';
 const patches = require('./patches.cjs');
 const HEADER_END = '// ==/UserScript==';
 const urls = /^\/\/[ \t]+@(?:downloadURL|updateURL)[ \t]+[^\n]*\n/gmi;
@@ -46,7 +48,7 @@ function download(ext) {
   check(r.stdout.subarray(-4).toString() === '\n200', '更新站点未直接返回 HTTP 200，请检查更新地址。');
   return decode(r.stdout.subarray(0, -4));
 }
-function metadata(text, local = false) {
+function metadata(text, local = false, checkAuthor = false) {
   const end = text.indexOf(HEADER_END);
   check(text.startsWith('// ==UserScript==\n') && end > 0 && end < 256000, '不是有效的油猴脚本，可能下载到了网页。');
   const header = text.slice(0, end);
@@ -56,6 +58,7 @@ function metadata(text, local = false) {
     return matches[0][1].trim();
   }
   if (local) {
+    if (checkAuthor) check(field('author') === AUTHOR, 'XVault 作者栏不匹配，请核对 @author。');
     check(field('namespace') === NAMESPACE && field('name') === 'XVault', 'XVault 名称或命名空间不匹配。');
     check(field('downloadURL') === RELEASE_ROOT + JS && field('updateURL') === RELEASE_ROOT + META,
       'XVault 自动更新设置被更改。');
@@ -79,7 +82,7 @@ function compare(a, b) {
   return 0;
 }
 function validate(text, local) {
-  const version = metadata(text, local);
+  const version = metadata(text, local, true);
   check(!/^(?:<<<<<<<|\|{7}|=======|>>>>>>>)/m.test(text), '发现未处理的冲突标记。');
   check(text.length > 100000 && /function boot\(/.test(text) && /\}\)\(\);\s*$/.test(text),
     '文件不完整或脚本结构已有较大变化，请人工检查。');
@@ -131,7 +134,7 @@ function brand(text) {
   // 仅改可见名称。保留 BetterX-* 选择器、数据库、跨标签页和持久化键。
   return text.replace(/^(\/\/[ \t]+@name(?::[^ \t\r\n]+)?[ \t]+).+$/gm, '$1XVault')
     .replace(/^(\/\/[ \t]+@namespace[ \t]+).+$/m, '$1' + NAMESPACE)
-    .replace(/^(\/\/[ \t]+@author[ \t]+).+$/m, '$1yudong820 (XVault), 流萤可爱捏 (BetterX)')
+    .replace(/^(\/\/[ \t]+@author[ \t]+).+$/m, '$1' + AUTHOR)
     .replaceAll('更好的 X（BetterX）', 'XVault')
     .replace(/更好的 X|もっと便利な X|Better X/g, 'XVault')
     .replace(/\bBetterX(?![-\w)])/g, 'XVault');
@@ -234,7 +237,7 @@ function findBackup(tool, local, base) {
 }
 function update(root, { from, preview = false, rollback = false, fetchSource = download, log = console.log } = {}) {
   const script = path.join(root, JS), mirror = path.join(root, TXT), meta = path.join(root, META);
-  const tool = path.join(root, TOOL), baseline = path.join(tool, 'upstream.txt');
+  const tool = path.join(root, TOOL), baseline = path.join(root, BASELINE);
   const lock = path.join(tool, 'running.lock');
   try { fs.writeFileSync(lock, String(process.pid), { flag: 'wx' }); }
   catch (e) {
@@ -330,4 +333,4 @@ if (require.main === module) {
     process.exitCode = 1;
   }
 }
-module.exports = { update, merge, localize, validate, metadata, compare, commit, JS, META, TXT, TOOL, REV, metaFile, read, digest };
+module.exports = { update, merge, localize, validate, metadata, compare, commit, JS, META, TXT, TOOL, BASELINE, REV, metaFile, read, digest };

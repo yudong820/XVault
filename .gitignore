@@ -10,5 +10,6 @@ node_modules/
 /新建 文本文档.txt
 /BetterX-参考项目.md
 /XVault-Update/history/
-/XVault-Update/merge-*/
-/XVault-Update/test-*/
+/tools/history/
+/tools/merge-*/
+/tests/test-*/

@@ -11,7 +11,7 @@ check_main() {
 }
 
 check_main "$GITHUB_SHA"
-git add -- XVault.user.js XVault.meta.js XVault-Update/upstream.txt
+git add -- XVault.user.js XVault.meta.js src/upstream.txt
 if ! git diff --cached --quiet; then
   git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
     commit -m "Sync BetterX and release XVault $VERSION"
@@ -34,7 +34,7 @@ fi
 
 # A rerun after an interrupted release can complete the stable branch update.
 git fetch --no-tags origin "refs/tags/$tag:refs/tags/$tag"
-git diff --exit-code --quiet "$tag" HEAD -- XVault.user.js XVault.meta.js XVault-Update/upstream.txt
+git diff --exit-code --quiet "$tag" HEAD -- XVault.user.js XVault.meta.js src/upstream.txt
 out=$(mktemp -d)
 gh release download "$tag" --dir "$out" --pattern 'XVault.*.js'
 for file in XVault.user.js XVault.meta.js; do cmp "$file" "$out/$file"; done
@@ -42,7 +42,7 @@ check_main "$sha"
 
 # Keep old URLs valid. Isolate the package index from the checkout, and
 # publish the rollback files before exposing the new menu on stable.
-node XVault-Update/rollback.cjs "$out/rollback"
+node tools/rollback.cjs "$out/rollback"
 (
   export GIT_INDEX_FILE="$out/rollback-index"
   parents=()
